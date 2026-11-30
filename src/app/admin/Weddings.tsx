@@ -15,6 +15,7 @@ import { withBase } from "@/lib/basePath";
 import { approvalCounts, bookingOpen, closesText, statusForStage, weddingStatus } from "@/lib/weddingStatus";
 import { teamView } from "@/lib/weddingTeamView";
 import TeamDesk, { type TeamApi } from "@/components/wedding/TeamDesk";
+import ConfirmedFamiliesDoc from "@/components/wedding/ConfirmedFamiliesDoc";
 import { inr } from "@/lib/pricing";
 import JourneyPanel from "./JourneyPanel";
 import { HostInvoiceDoc } from "./DocumentView";
@@ -163,6 +164,8 @@ function EventDetail({
   const landingUrl = withBase(`/weddings?code=${encodeURIComponent(event.id)}`);
   const deskUrl = event.id === "Y2K-WED" ? withBase("/e/y2k") : null;
   const families = useMemo(() => bookings.map(teamView), [bookings]);
+  const confirmedFamilies = useMemo(() => bookings.filter((b) => weddingStatus(b).stage === "confirmed"), [bookings]);
+  const [showConfirmedDoc, setShowConfirmedDoc] = useState(false);
 
   /* a bag past "Booked" needs the guest's Aadhaar; the team may override, which the server stamps on the record */
   const [gate, setGate] = useState<{ b: Booking; tagId: string; stage: string; msg: string } | null>(null);
@@ -205,9 +208,11 @@ function EventDetail({
           <a className="text-xs font-semibold text-brand hover:underline" href={landingUrl} target="_blank" rel="noreferrer">Landing page</a>
           {deskUrl && <a className="text-xs font-semibold text-brand hover:underline" href={deskUrl} target="_blank" rel="noreferrer">Wedding desk</a>}
           {deskUrl && <a className="text-xs font-semibold text-brand hover:underline" href={`${deskUrl}?ops=1`} target="_blank" rel="noreferrer">Ops desk</a>}
+          <Button size="sm" variant="outline" disabled={!confirmedFamilies.length} onClick={() => setShowConfirmedDoc(true)}>Confirmed families PDF ({confirmedFamilies.length})</Button>
           <Button size="sm" variant="outline" onClick={onToggleOpen}>{event.status === "open" ? "Close event" : "Reopen event"}</Button>
         </div>
       </div>
+      {showConfirmedDoc && <ConfirmedFamiliesDoc families={confirmedFamilies} event={event} onClose={() => setShowConfirmedDoc(false)} />}
       {err && <p className="mb-2 text-xs text-red-700">{err}</p>}
       {gate && (
         <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
