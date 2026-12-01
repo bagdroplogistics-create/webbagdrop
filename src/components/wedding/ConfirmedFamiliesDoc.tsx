@@ -80,12 +80,12 @@ export default function ConfirmedFamiliesDoc({ families, event, onClose, title =
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={withBase("/images/logo-mark-white.png")} alt="" className="mb-1 h-9 w-auto" />
               <div className="font-display text-xl font-extrabold leading-tight">BAGDROP</div>
-              <div className="text-[9px] font-semibold tracking-[0.2em] opacity-90">INDIA&apos;S FIRST DIGITAL BAGGAGE INFRASTRUCTURE</div>
+              <div className="text-[10px] font-semibold tracking-[0.2em] opacity-90">INDIA&apos;S FIRST DIGITAL BAGGAGE INFRASTRUCTURE</div>
             </div>
             <div className="text-right">
-              <div className="text-[11px] font-semibold tracking-[0.25em] opacity-90">{title}</div>
-              <div className="font-display text-lg font-extrabold">{event.name}</div>
-              <div className="mt-0.5 text-[10px] font-semibold tracking-[0.15em] opacity-90">{event.id} · {families.length} FAMIL{families.length === 1 ? "Y" : "IES"}</div>
+              <div className="text-[13px] font-bold tracking-[0.25em] opacity-90">{title}</div>
+              <div className="font-display text-xl font-extrabold">{event.name}</div>
+              <div className="mt-0.5 text-[12px] font-semibold tracking-[0.15em] opacity-90">{event.id} · {families.length} FAMIL{families.length === 1 ? "Y" : "IES"}</div>
             </div>
           </div>
 
@@ -115,52 +115,52 @@ function FamilyPage({ b, index, total }: { b: Booking; index: number; total: num
     <div className={`px-6 py-5 ${index < total ? "border-b-4 border-dashed border-stone-200" : ""}`} style={{ breakInside: "avoid" }}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
         <div>
-          <span className="mr-2 text-[11px] font-semibold text-stone-400">Family {index} of {total}</span>
-          <span className="font-display text-base font-extrabold">{fam.familyName || fam.lead || b.traveller.name}</span>
-          <span className="ml-2 font-mono text-[11px] text-stone-400">{code}</span>
+          <span className="mr-2 text-[12px] font-semibold text-stone-400">Family {index} of {total}</span>
+          <span className="font-display text-lg font-extrabold">{fam.familyName || fam.lead || b.traveller.name}</span>
+          <span className="ml-2 font-mono text-[12px] text-stone-400">{code}</span>
         </div>
-        <div className="flex items-center gap-2 text-[11px]">
-          {fam.side && <span className="rounded-full bg-stone-100 px-2 py-0.5 font-semibold text-stone-600">{fam.side === "groom" ? "Groom's side" : fam.side === "bride" ? "Bride's side" : fam.side}</span>}
-          <span className={`rounded-full px-2 py-0.5 font-semibold ${ws.tone === "ok" ? "bg-green-100 text-green-800" : ws.tone === "bad" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800"}`}>{ws.label}</span>
+        <div className="flex items-center gap-2 text-[13px]">
+          {fam.side && <span className="rounded-full bg-stone-100 px-2.5 py-1 font-semibold text-stone-600">{fam.side === "groom" ? "Groom's side" : fam.side === "bride" ? "Bride's side" : fam.side}</span>}
+          <span className={`rounded-full px-2.5 py-1 font-bold ${ws.tone === "ok" ? "bg-green-100 text-green-800" : ws.tone === "bad" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800"}`}>{ws.label}</span>
         </div>
       </div>
 
       <div className="mb-3 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-line bg-paper p-3 text-[11px]">
-          <p className="mb-1 text-[9.5px] font-semibold uppercase tracking-wide text-stone-500">Customer</p>
-          <p className="font-semibold">{fam.lead || b.traveller.name}</p>
-          <p className="text-stone-600">{fam.phone || b.traveller.mobile}{fam.email ? ` · ${fam.email}` : ""}</p>
-          <p className="mt-1 text-stone-600">{members.length} guest{members.length !== 1 ? "s" : ""} · {bags.length} bag{bags.length !== 1 ? "s" : ""} out</p>
+        <div className="rounded-xl border border-line bg-paper p-3 text-[13px]">
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-stone-500">Customer</p>
+          <p className="text-[15px] font-bold">{fam.lead || b.traveller.name}</p>
+          <p className="font-semibold text-stone-700">{fam.phone || b.traveller.mobile}{fam.email ? ` · ${fam.email}` : ""}</p>
+          <p className="mt-1 font-semibold text-stone-600">{members.length} guest{members.length !== 1 ? "s" : ""} · {bags.length} bag{bags.length !== 1 ? "s" : ""} out</p>
         </div>
-        <div className="rounded-xl border border-line bg-paper p-3 text-[11px]">
-          <p className="mb-1 text-[9.5px] font-semibold uppercase tracking-wide text-stone-500">Return (trip home)</p>
+        <div className="rounded-xl border border-line bg-paper p-3 text-[13px]">
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-stone-500">Return (trip home)</p>
           {st.ret?.date ? (
             <>
-              <p className="font-semibold">{st.ret.date}{st.ret.slot ? ` · ${st.ret.slot}` : ""}</p>
-              <p className="text-stone-600">{st.ret.dest === "other" ? (st.ret.address || "Different address") : "Same hotel room"}</p>
-              <p className="mt-1 text-stone-600">{returning.length} of {bags.length} bag{bags.length !== 1 ? "s" : ""} returning{extraReturn ? ` · +${extraReturn} extra` : ""}</p>
+              <p className="text-[15px] font-bold">{st.ret.date}{st.ret.slot ? ` · ${st.ret.slot}` : ""}</p>
+              <p className="font-semibold text-stone-700">{st.ret.dest === "other" ? (st.ret.address || "Different address") : "Same hotel room"}</p>
+              <p className="mt-1 font-semibold text-stone-600">{returning.length} of {bags.length} bag{bags.length !== 1 ? "s" : ""} returning{extraReturn ? ` · +${extraReturn} extra` : ""}</p>
             </>
-          ) : <p className="text-stone-500">Not booked yet</p>}
+          ) : <p className="font-semibold text-stone-500">Not booked yet</p>}
         </div>
       </div>
 
       {pickups.length > 0 && (
         <div className="mb-3">
-          <p className="mb-1.5 text-[9.5px] font-semibold uppercase tracking-wide text-stone-500">Onward (pickup) addresses</p>
-          <table className="w-full text-[10.5px]">
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-stone-500">Onward (pickup) addresses</p>
+          <table className="w-full text-[13px]">
             <thead>
-              <tr className="bg-stone-900 text-left text-[9.5px] uppercase text-white">
-                <th className="px-2 py-1">Address</th><th className="px-2 py-1">City / pincode</th><th className="px-2 py-1">Date</th><th className="px-2 py-1">Time</th><th className="px-2 py-1">Collecting from</th>
+              <tr className="bg-stone-900 text-left text-[11px] uppercase text-white">
+                <th className="px-2 py-1.5">Address</th><th className="px-2 py-1.5">City / pincode</th><th className="px-2 py-1.5">Date</th><th className="px-2 py-1.5">Time</th><th className="px-2 py-1.5">Collecting from</th>
               </tr>
             </thead>
             <tbody>
               {pickups.map((p) => (
                 <tr key={p.id} className="border-b border-line align-top">
-                  <td className="px-2 py-1.5">{p.address || "—"}{p.landmark ? ` (${p.landmark})` : ""}</td>
-                  <td className="px-2 py-1.5">{p.city || "—"}{p.pincode ? ` · ${p.pincode}` : ""}</td>
-                  <td className="px-2 py-1.5">{p.date || "—"}</td>
-                  <td className="px-2 py-1.5">{p.slot || "—"}</td>
-                  <td className="px-2 py-1.5">{(p.members ?? []).map(memberName).join(", ")}</td>
+                  <td className="px-2 py-2 font-semibold">{p.address || "—"}{p.landmark ? ` (${p.landmark})` : ""}</td>
+                  <td className="px-2 py-2">{p.city || "—"}{p.pincode ? ` · ${p.pincode}` : ""}</td>
+                  <td className="px-2 py-2 font-bold">{p.date || "—"}</td>
+                  <td className="px-2 py-2 font-bold">{p.slot || "—"}</td>
+                  <td className="px-2 py-2 font-semibold">{(p.members ?? []).map(memberName).join(", ")}</td>
                 </tr>
               ))}
             </tbody>
@@ -169,24 +169,24 @@ function FamilyPage({ b, index, total }: { b: Booking; index: number; total: num
       )}
 
       <div>
-        <p className="mb-1.5 text-[9.5px] font-semibold uppercase tracking-wide text-stone-500">Guests &amp; bags</p>
-        <table className="w-full text-[10.5px]">
+        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-stone-500">Guests &amp; bags</p>
+        <table className="w-full text-[13px]">
           <thead>
-            <tr className="bg-stone-900 text-left text-[9.5px] uppercase text-white">
-              <th className="px-2 py-1">Guest</th><th className="px-2 py-1">Leaves</th><th className="px-2 py-1">Room</th><th className="px-2 py-1">Bags</th>
+            <tr className="bg-stone-900 text-left text-[11px] uppercase text-white">
+              <th className="px-2 py-1.5">Guest</th><th className="px-2 py-1.5">Leaves</th><th className="px-2 py-1.5">Room</th><th className="px-2 py-1.5">Bags</th>
             </tr>
           </thead>
           <tbody>
             {members.map((m) => (
               <tr key={m.id} className="border-b border-line align-top">
-                <td className="px-2 py-1.5 font-semibold">{m.name || m.id}</td>
-                <td className="px-2 py-1.5">{m.depDate || "—"}</td>
-                <td className="px-2 py-1.5">{m.room || "—"}</td>
-                <td className="px-2 py-1.5">
+                <td className="px-2 py-2 font-bold">{m.name || m.id}</td>
+                <td className="px-2 py-2 font-semibold">{m.depDate || "—"}</td>
+                <td className="px-2 py-2 font-bold">{m.room || "—"}</td>
+                <td className="px-2 py-2">
                   {bagsOf(m.id).map((bg) => (
-                    <div key={bg.id}>
+                    <div key={bg.id} className="font-semibold">
                       {bg.colour ? `${bg.colour} ` : ""}{BAG_TYPE_LABEL[bg.type ?? ""] || "Bag"}{bg.hang ? " · hang" : ""}{bg.value && Number(bg.value) > 0 ? ` · ₹${bg.value} declared` : ""}
-                      {bg.ret ? <span className="ml-1 font-semibold text-green-700">· returning</span> : ""}
+                      {bg.ret ? <span className="ml-1 font-bold text-green-700">· returning</span> : ""}
                       {bg.room ? <span className="ml-1 text-stone-400">· own room {bg.room}</span> : ""}
                     </div>
                   ))}
@@ -199,7 +199,7 @@ function FamilyPage({ b, index, total }: { b: Booking; index: number; total: num
         </table>
       </div>
 
-      {st.notes && <p className="mt-2 text-[10.5px] text-stone-600"><span className="font-semibold">Note:</span> {st.notes}</p>}
+      {st.notes && <p className="mt-2 text-[12px] text-stone-600"><span className="font-bold">Note:</span> {st.notes}</p>}
     </div>
   );
 }
