@@ -14,7 +14,8 @@
  *  · A row failing MAX_ATTEMPTS lands in status "dead" (the dead-letter
  *    queue) — never silently dropped. The admin Automation desk shows it. */
 import { LR_CONFIRMED, buildLr, withLrMilestone } from "./lrIssue";
-import { AADHAAR_REQUIRED, DRIVER_APP_ENABLED, sincePhase1 } from "./phase";
+import { AADHAAR_REQUIRED, DRIVER_APP_ENABLED, Y2K_BOND_WORKFLOW_ENABLED, sincePhase1 } from "./phase";
+import { Y2K_BOND_VERSION } from "./y2kIndemnity";
 import { mutateBooking } from "./bookingStore";
 import { bagJourneyPass } from "./bagJourney";
 import { serviceClient } from "./supabaseAdmin";
@@ -27,7 +28,7 @@ import { loadAgents } from "./partners";
 import { confirmLinkPayment, ensurePaymentLink } from "./paymentLinks";
 import { cancelPaymentLink, gatewayLinkOf, razorpayConfigured } from "./razorpay";
 import { isTrackable, LEG_END, LEG_NAME, type TrackLeg } from "./tracking";
-import { driverPath, passPath, trackPath } from "./trackLinks";
+import { bondPath, driverPath, passPath, trackPath } from "./trackLinks";
 import { promoteDue } from "./pricingSettings";
 import { dailyRecon, loadRecon } from "./gatewayRecon";
 import { istToday } from "./services";
@@ -330,6 +331,14 @@ export const TEMPLATES: Record<string, T> = {
     wa: (d) => `Hi ${d.name}, the extra payment of ${d.amount} for ${d.ref} is verified. Your updated bag count is confirmed.`,
     subject: (d) => `Extra payment verified · ${d.ref}`,
   },
+  /* DRAFT (2026-12-01) — Y2K-WED indemnity bond signing link. Not yet
+   * approved on Fast2SMS (see FAST2SMS_TEMPLATE_MAP below), and not sent
+   * anywhere in production: Y2K_BOND_WORKFLOW_ENABLED is OFF. See
+   * src/lib/y2kIndemnity.ts and the project plan before relying on this. */
+  y2k_bond_sign: {
+    wa: (d) => `Hi, please sign the Y2K-WED indemnity bond for booking ${d.ref} (${d.event}) before pickup. Jewellery and valuables are NOT accepted — please do not pack them. Sign here: ${d.bond}${d.note ? `\n\nNote from our team: ${d.note}` : ""}`,
+    subject: (d) => `Please sign your indemnity bond · ${d.ref}`,
+  },
 };
 
 /** 2026-11-06 — every one of the TEMPLATES above is free-form text, sent
@@ -523,7 +532,7 @@ async function insertRows(rows: OutboxDoc[]): Promise<number> {
  *  /verify/BD-… becomes https://www.bagdrop.co/verify/BD-… (SITE_URL
  *  overrides the base, e.g. for a staging deployment). */
 const SITE = (process.env.SITE_URL || `https://${COMPANY.web}`).replace(/\/$/, "");
-const LINK_FIELDS = new Set(["link", "dashboard", "portal", "paylink", "track", "pass"]);
+const LINK_FIELDS = new Set(["link", "dashboard", "portal", "paylink", "track", "pass", "bond"]);
 const absolute = (data: Record<string, string>) =>
   Object.fromEntries(Object.entries(data).map(([k, v]) => [k, LINK_FIELDS.has(k) && typeof v === "string" && v.startsWith("/") ? SITE + v : v]));
 
@@ -953,6 +962,29 @@ async function eventPass(stats: SweepStats) {
     /* the Move Pass goes out once the move is confirmed (approved + paid / billed) */
     if (pass && !ms.pod && ["accepted", "assigned", "picked_up", "in_transit"].includes(b.status)) {
       stats.milestoneQueued += await notify("move_pass", to, { ...d, pass, slot: b.slot || "" }, `pass:${b.id}`);
+    }
+    /* DRAFT (2026-12-01), OFF by default — Y2K-WED indemnity bond: generated
+     * and sent once, automatically, the moment the Move Pass above is first
+     * eligible to go out. Scoped strictly to eventCode === "Y2K-WED" (never
+     * isHostBilled() alone, which matches ANY host-billed wedding) and
+     * guarded by !b.y2kBond so it only ever fires once per booking. This is
+     * the first write-back inside this otherwise pure-read sweep pass —
+     * kept cheap by that same one-time guard; do not generalize this
+     * pattern to every booking without reconsidering the cost. See
+     * src/lib/phase.ts and the project plan before turning this on. */
+    if (Y2K_BOND_WORKFLOW_ENABLED && b.eventCode === "Y2K-WED" && pass && !ms.pod
+        && ["accepted", "assigned", "picked_up", "in_transit"].includes(b.status) && !b.y2kBond) {
+      try {
+        const updated = await mutateBooking(sb, b.id, (fresh) => (fresh.y2kBond ? null : ({
+          ...fresh,
+          y2kBond: { status: "pending", version: Y2K_BOND_VERSION, generatedAt: new Date().toISOString(), resendCount: 0 },
+          events: [...fresh.events, { at: new Date().toISOString(), by: "admin", text: "Y2K-WED indemnity bond generated — signing link queued" }],
+        })));
+        if (updated) {
+          stats.milestoneQueued += await notify("y2k_bond_sign", to, { ...d, event: b.eventName || "the wedding", bond: bondPath(b.id) }, `y2kbond:${b.id}`);
+          stats.opsQueued += await opsNotify(`Y2K-WED bond sent · ${b.id} · ${b.traveller.name}`, `Y2K bond sent · ${b.id}`, `ops:y2kbond:${b.id}`);
+        }
+      } catch (e) { console.error("Y2K-WED bond generation failed:", e instanceof Error ? e.message : e); }
     }
     const legs = opsOf(b).legs ?? {};
     const phone = (m?: string) => { const x = (m ?? "").replace(/\D/g, "").slice(-10); return x.length === 10 ? `+91 ${x.slice(0, 5)} ${x.slice(5)}` : ""; };

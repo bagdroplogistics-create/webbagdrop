@@ -16,3 +16,16 @@ export const sincePhase1 = (iso?: string) => !!iso && Date.parse(iso) >= Date.pa
  *  get no /d links and the desk never waits for a scan from the field.
  *  Set NEXT_PUBLIC_DRIVER_APP=1 to send driver links again. */
 export const DRIVER_APP_ENABLED = process.env.NEXT_PUBLIC_DRIVER_APP === "1";
+
+/** Y2K-WED indemnity bond workflow (2026-12-01) — both OFF by default and
+ *  server-only (not NEXT_PUBLIC_, since nothing client-side needs to brand
+ *  on them). Do NOT set either in production until the founder has (a)
+ *  had the bond text in ./y2kIndemnity.ts reviewed by counsel, and
+ *  (b) approved the implementation — see the project plan.
+ *   WORKFLOW_ENABLED    the automatic bond-generation step in eventPass().
+ *                        Off: no bond is ever generated, sent or written.
+ *   PICKUP_GATE_ENABLED a hard 409 on pickup when the bond isn't signed.
+ *                        Only ever turn this on after watching
+ *                        WORKFLOW_ENABLED run live for a while. */
+export const Y2K_BOND_WORKFLOW_ENABLED = process.env.Y2K_BOND_WORKFLOW_ENABLED === "1";
+export const Y2K_BOND_PICKUP_GATE_ENABLED = process.env.Y2K_BOND_PICKUP_GATE_ENABLED === "1";
