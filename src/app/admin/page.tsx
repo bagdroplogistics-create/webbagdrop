@@ -20,6 +20,7 @@ import Flights from "./Flights";
 import AirportDesk from "./AirportDesk";
 import Inbox from "./Inbox";
 import IdentityAndCompliance from "./IdentityAndCompliance";
+import Y2kBondDesk from "./Y2kBondDesk";
 import Integrations from "./Integrations";
 import Inspector from "./Inspector";
 import LRAndTrips from "./LRAndTrips";
@@ -87,6 +88,7 @@ export default function AdminPage() {
       {tab === "crm" && <CRM />}
       {tab === "price" && <Pricing />}
       {tab === "id" && <IdentityAndCompliance />}
+      {tab === "y2kb" && <Y2kBondDesk />}
       {tab === "fin" && <Finance />}
       {tab === "part" && <PartnersAndApi />}
       {tab === "rules" && <RulesAndNotifications />}
