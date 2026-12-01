@@ -22,9 +22,16 @@ export interface StageState { key: StageKey; label: string; status: "done" | "ac
  *  all — they genuinely need Operations' captain/vehicle pickers and
  *  scan/photo/OTP evidence, which a one-click button can't honestly
  *  replace. */
-export type ActionOp = "approve" | "reject_decision" | "verify_payment" | "reject_payment"
+export type ActionOp = "approve" | "reject_decision" | "unapprove" | "cancel_booking" | "verify_payment" | "reject_payment"
   | "generate_bond" | "send_bond" | "resend_bond" | "verify_bond" | "reject_bond" | "issue_invoice";
-export interface WorkflowAction { label: string; tab: string; op?: ActionOp; needsNote?: boolean; kind: "primary" | "secondary" }
+
+/** An approval made by mistake, undone — only while it's still safe: no
+ *  money captured and no LR/invoice issued yet. Mirrors JourneyPanel.tsx's
+ *  canUnapprove() exactly (same guard, same "decision: unapprove" route),
+ *  so this button and that one are never out of sync. */
+const canUnapprove = (b: Booking): boolean =>
+  b.status === "accepted" && !isPaid(b) && !b.pay && !(b.docs ?? []).some((d) => d.type === "LR" || d.type === "INV");
+export interface WorkflowAction { label: string; tab: string; op?: ActionOp; needsNote?: boolean; minNoteLength?: number; kind: "primary" | "secondary" }
 export interface Workflow { track: Track; stages: StageState[]; activeStageKey: StageKey | null; waitingOn?: string; actions: WorkflowAction[] }
 
 const CONFIRMED_STATUSES = ["accepted", "assigned", "picked_up", "in_transit", "delivered"];
@@ -70,14 +77,34 @@ export function workflowOf(b: Booking): Workflow {
   const track = trackOf(b);
   const closed = b.status === "cancelled" || b.status === "rejected";
   const keys = TRACK_STAGES[track];
-  let activeStageKey: StageKey | null = null;
-  const stages: StageState[] = keys.map((key) => {
+
+  // Pass 1: each stage's own done/skip signal, independent of the others.
+  const raw = keys.map((key) => {
+    if (closed) return { key, status: "skipped" as const, note: b.status === "cancelled" ? "Booking cancelled." : "Booking declined." };
     const { done, skip } = doneOf(key, b);
-    if (closed) return { key, label: STAGE_LABEL[key], status: "skipped" as const, note: b.status === "cancelled" ? "Booking cancelled." : "Booking declined." };
-    if (skip) return { key, label: STAGE_LABEL[key], status: "skipped" as const, note: skip };
-    if (done) return { key, label: STAGE_LABEL[key], status: "done" as const };
-    if (!activeStageKey) { activeStageKey = key; return { key, label: STAGE_LABEL[key], status: "active" as const }; }
-    return { key, label: STAGE_LABEL[key], status: "pending" as const };
+    if (skip) return { key, status: "skipped" as const, note: skip };
+    return { key, status: (done ? "done" : "not_done") as "done" | "not_done" };
+  });
+
+  // Pass 2: back-fill. A booking can't be paid without having been quoted
+  // and confirmed first, even on an older/edge-case booking whose specific
+  // "quote created" signal (a PI doc) never got written. If any LATER stage
+  // is done, every earlier non-skipped stage must be too — otherwise a
+  // booking that has clearly moved on would show a stale action (e.g.
+  // "Approve" on an already-paid, already-invoiced booking).
+  let anyDoneAfter = false;
+  for (let i = raw.length - 1; i >= 0; i--) {
+    if (raw[i].status === "done") { anyDoneAfter = true; continue; }
+    if (raw[i].status === "not_done" && anyDoneAfter) raw[i] = { key: raw[i].key, status: "done" };
+  }
+
+  // Pass 3: the first still-not-done stage is active; the rest are pending.
+  let activeStageKey: StageKey | null = null;
+  const stages: StageState[] = raw.map((r) => {
+    if (r.status === "done") return { key: r.key, label: STAGE_LABEL[r.key], status: "done" as const };
+    if (r.status === "skipped") return { key: r.key, label: STAGE_LABEL[r.key], status: "skipped" as const, note: r.note };
+    if (!activeStageKey) { activeStageKey = r.key; return { key: r.key, label: STAGE_LABEL[r.key], status: "active" as const }; }
+    return { key: r.key, label: STAGE_LABEL[r.key], status: "pending" as const };
   });
 
   const actions: WorkflowAction[] = [];
@@ -141,6 +168,20 @@ export function workflowOf(b: Booking): Workflow {
     }
     if (!activeStageKey && track === "normal" && !doneOf("invoice_generated", b).done) {
       actions.push({ label: "Issue the invoice", tab: "fin", op: "issue_invoice", kind: "secondary" });
+    }
+    // "Previous step" — a real backward action on every active booking,
+    // not a fabricated generic undo. Before money or a document exists,
+    // that's literally reversing the approval (unapprove, same guard as
+    // JourneyPanel.tsx). Once payment, an LR or an invoice is on record,
+    // there is no safe one-field "go back" in the real system — Cancel
+    // booking (src/app/api/admin/lifecycle.ts) is the real equivalent:
+    // it stops the booking but keeps everything on record for Restore,
+    // exactly like the Cancel/Restore pair already on every JourneyPanel.
+    if (canUnapprove(b)) {
+      actions.push({ label: "Previous step (undo approval)", tab: "ship", op: "unapprove", kind: "secondary" });
+    } else if (activeStageKey) {
+      // cancelBooking() (src/lib/lifecycle.ts) requires a reason of 5+ characters
+      actions.push({ label: "Previous step (cancel this booking)", tab: "ship", op: "cancel_booking", needsNote: true, minNoteLength: 5, kind: "secondary" });
     }
   }
 
