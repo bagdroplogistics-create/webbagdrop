@@ -4,7 +4,7 @@ import { retryOnConflict, saveOrThrow } from "@/lib/bookingStore";
 import { serviceClient } from "@/lib/supabaseAdmin";
 import { readBondToken } from "@/lib/trackLinks";
 import { opsNotify } from "@/lib/automation";
-import { JEWELLERY_ACK_ID, Y2K_BOND_VERSION, Y2K_REQUIRED_IDS, y2kBondText } from "@/lib/y2kIndemnity";
+import { Y2K_BOND_VERSION, Y2K_REQUIRED_IDS, y2kBondText } from "@/lib/y2kIndemnity";
 import type { Booking } from "@/lib/types";
 
 /** The Y2K-WED bond behind its signed link (/b/<token>) — GET returns what
@@ -102,7 +102,7 @@ async function handlePOST(req: Request) {
     y2kBond: {
       ...b.y2kBond,
       status: "signed", version: Y2K_BOND_VERSION, textHash,
-      signedAt: now, signerName,
+      signedAt: now, signerName, place: place || undefined,
       signatureArtifact: signaturePath ? { kind: "drawn", path: signaturePath } : { kind: "typed" },
       jewelleryAck: true, acceptedSections: accepted,
       rejection: null,
