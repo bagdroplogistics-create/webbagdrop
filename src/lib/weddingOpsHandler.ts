@@ -75,7 +75,7 @@ export async function weddingAction(sb: SB, actor: Actor, body: OpsBody, allowed
         const text = String(body.text ?? "").trim();
         const b = await change(String(body.id), (fresh) => addMessage(fresh, { at: now, by: actor.kind, name: signed, text }));
         const ev = await eventOf(b.eventCode ?? "");
-        await notify("wedding_reply", { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email }, {
+        await notify("wedding_reply", { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email, title: b.traveller.title }, {
           from: actor.kind === "event" ? signed : "Bagdrop", ref: b.id, text: text.slice(0, 600), link: guestPage(ev),
         }, `wmsg:${b.id}:${now}`);
         return NextResponse.json({ ok: true });

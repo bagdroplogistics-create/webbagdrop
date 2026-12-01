@@ -70,6 +70,9 @@ export async function POST(req: Request) {
   const svc = SERVICES.find((s) => s.uc === d.uc);
   if (!svc) return NextResponse.json({ error: "BAD_SERVICE" }, { status: 400 });
   const name = str(d.name, 80);
+  /* same fixed list as the admin's own title selector (QuotesAndPayments.tsx) */
+  const TITLES = ["Mr.", "Ms.", "Mrs.", "Dr.", "M/s"];
+  const title = TITLES.includes(str(d.title, 10)) ? str(d.title, 10) : undefined;
   const fromName = str(d.fromName, 60), toName = str(d.toName, 60);
   const { pickAddr, dropAddr } = withAirportAddress(svc.uc, str(d.fromName, 60), str(d.toName, 60), str(d.pickAddr, 200), str(d.dropAddr, 200));
   const date = str(d.date, 10);
@@ -131,7 +134,7 @@ export async function POST(req: Request) {
     ...(/^[A-Z0-9]{6}$/.test(str(d.pnr, 6).toUpperCase()) ? { pnr: str(d.pnr, 6).toUpperCase() } : {}),
     ...(str(d.surname, 30).toUpperCase().replace(/[^A-Z ]/g, "").trim() ? { paxSurname: str(d.surname, 30).toUpperCase().replace(/[^A-Z ]/g, "").trim() } : {}),
     bags, oversize, billed: priced ? q.billed : Math.max(bags + oversize, 1),
-    traveller: { name, mobile, email: email ?? "", res: "in" },
+    traveller: { name, mobile, email: email ?? "", res: "in", ...(title ? { title } : {}) },
     payer: null, note: str(d.note, 300), source: "website",
     quote: bookingQuote,
     identity: { ok: false, at: "", method: "Pending — after payment verification", score: 0 },

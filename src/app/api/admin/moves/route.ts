@@ -99,7 +99,7 @@ export async function POST(req: Request) {
 
     const origin = publicOrigin(req);
     const when = `${pretty(b.date)}${b.leg === "pickup" && next.slot ? `, ${next.slot}` : ""}`;
-    const sent = await notify("booking_rescheduled", { name: next.traveller.name, mobile: next.traveller.mobile, email: next.traveller.email }, {
+    const sent = await notify("booking_rescheduled", { name: next.traveller.name, mobile: next.traveller.mobile, email: next.traveller.email, title: next.traveller.title }, {
       ref: next.id, lane: `${next.from} → ${next.to}`, leg: LEG_NAME[b.leg], when, was, note: reason, dashboard: `${origin}/account`,
     }, `resched:${next.id}:${b.leg}:${b.date}:${next.slot}:${now}`).catch(() => 0);
     kickSweep();
