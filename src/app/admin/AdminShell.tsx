@@ -134,7 +134,7 @@ function NotificationsBell() {
 
 export type ModuleKey =
   | "cmd" | "ship" | "quote" | "lr" | "exc" | "evt" | "drv" | "flt" | "apt" | "cap"
-  | "crm" | "price" | "id" | "fin" | "part"
+  | "crm" | "price" | "id" | "y2kb" | "fin" | "part"
   | "rules"
   | "integ" | "sec" | "data"
   | "dash" | "opsx" | "live" | "wed" | "ads" | "rep" | "insp" | "cli";
@@ -169,6 +169,7 @@ const GROUPS: NavGroup[] = [
       { key: "ads", short: "Leads", name: "Lead import · Ads", badge: "live", badgeTone: "live" },
       { key: "price", short: "Pricing", name: "Pricing engine", badge: "live", badgeTone: "live" },
       { key: "id", short: "Identity", name: "Identity & compliance", badge: "live", badgeTone: "live" },
+      { key: "y2kb", short: "Y2K bond", name: "Y2K-WED bond desk", badge: "draft", badgeTone: "count" },
       { key: "fin", short: "Finance", name: "Finance", badge: "live", badgeTone: "live" },
       { key: "part", short: "Partners", name: "Partners & API", badge: "live", badgeTone: "live" },
     ],
