@@ -19,6 +19,7 @@ import { adminApplyPatch, refreshBookings, watchAdminBookings } from "@/lib/admi
 import { isHostBilled, isPaid } from "@/lib/payState";
 import type { Booking, BookingStatus } from "@/lib/types";
 import JourneyPanel from "./JourneyPanel";
+import { WorkflowPanel } from "./BookingWorkflow";
 import { AADHAAR_REQUIRED } from "@/lib/phase";
 import type { ProductionLead } from "../api/admin/production-leads/route";
 import { pcsLabel } from "@/lib/opsModel";
@@ -131,7 +132,7 @@ function PayLinkButtons({ booking }: { booking: Booking }) {
   );
 }
 
-export default function Inbox({ search = "", openId, onOpenQuote, onOpenOps }: { search?: string; openId?: string; onOpenQuote?: (id: string) => void; onOpenOps?: () => void }) {
+export default function Inbox({ search = "", openId, onOpenQuote, onOpenOps, onOpenModule }: { search?: string; openId?: string; onOpenQuote?: (id: string) => void; onOpenOps?: () => void; onOpenModule?: (tab: string, bookingId: string) => void }) {
   const [all, setAll] = useState<Booking[]>([]);
   const [leads, setLeads] = useState<ProductionLead[]>([]);
   const [leadsErr, setLeadsErr] = useState<string | null>(null);
@@ -375,6 +376,12 @@ export default function Inbox({ search = "", openId, onOpenQuote, onOpenOps }: {
               <Badge tone={TONE[booking.status]}>{LABEL[booking.status]}</Badge>
             </div>
             <div className="mb-3"><JourneyPanel b={booking} onOpenOps={onOpenOps} /></div>
+            {onOpenModule && (
+              <Card className="mb-3">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-faint">Booking workflow</p>
+                <WorkflowPanel b={booking} onOpenModule={onOpenModule} />
+              </Card>
+            )}
             {([
               ["Traveller", `${booking.traveller.name} · ${booking.traveller.mobile}`],
               ["Route", `${booking.from} → ${booking.to} · ${booking.date} · ${booking.slot || "no slot"}`],
