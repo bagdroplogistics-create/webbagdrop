@@ -21,6 +21,7 @@ import AirportDesk from "./AirportDesk";
 import Inbox from "./Inbox";
 import IdentityAndCompliance from "./IdentityAndCompliance";
 import Y2kBondDesk from "./Y2kBondDesk";
+import BookingWorkflow from "./BookingWorkflow";
 import Integrations from "./Integrations";
 import Inspector from "./Inspector";
 import LRAndTrips from "./LRAndTrips";
@@ -61,10 +62,15 @@ export default function AdminPage() {
   const [openId, setOpenId] = useState("");
   const go = (k: ModuleKey) => { setOpenId(""); setTab(k); };
   const openBooking = (id: string) => { setOpenId(id); setSearch(id); setTab("ship"); };
+  /** Booking Workflow's "open the right module for this booking" action —
+   *  reuses the same openId/search handoff Weddings/EventsAndBulk already
+   *  use, just to whichever tab the next action names, not only "ship". */
+  const openInModule = (k: string, id: string) => { setOpenId(id); setSearch(id); setTab(k as ModuleKey); };
 
   return (
     <AdminShell tab={tab} setTab={go} search={search} onSearchChange={setSearch}>
       {tab === "cmd" && <CommandCentre openModule={(k) => go(k as ModuleKey)} />}
+      {tab === "flow" && <BookingWorkflow onOpenModule={openInModule} />}
       {tab === "ship" && <ShipmentsHub search={search} initial="inbox" openId={openId} onOpenOps={() => go("opsx")} />}
       {/* the old Quotes & payments tab now lands inside Shipments, quotes sub-tab open */}
       {tab === "quote" && <ShipmentsHub search={search} initial="quotes" onOpenOps={() => go("opsx")} />}

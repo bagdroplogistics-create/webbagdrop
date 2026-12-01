@@ -132,7 +132,7 @@ function NotificationsBell() {
 }
 
 export type ModuleKey =
-  | "cmd" | "ship" | "quote" | "lr" | "exc" | "evt" | "drv" | "flt" | "apt" | "cap"
+  | "cmd" | "flow" | "ship" | "quote" | "lr" | "exc" | "evt" | "drv" | "flt" | "apt" | "cap"
   | "crm" | "price" | "id" | "y2kb" | "fin" | "part"
   | "rules"
   | "integ" | "sec" | "data"
@@ -146,6 +146,7 @@ const GROUPS: NavGroup[] = [
     label: "Operate",
     items: [
       { key: "cmd", short: "Centre", name: "Command centre", badge: "live", badgeTone: "live" },
+      { key: "flow", short: "Workflow", name: "Booking workflow", badge: "live", badgeTone: "live" },
       { key: "ship", short: "Ship", name: "Shipments · quotes & payments", badge: "live", badgeTone: "live" },
       { key: "lr", short: "LR", name: "LR & trips", badge: "live", badgeTone: "live" },
       { key: "opsx", short: "Ops", name: "Operations", badge: "live", badgeTone: "live" },
