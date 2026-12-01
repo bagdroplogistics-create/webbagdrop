@@ -90,7 +90,7 @@ async function handlePOST(req: Request) {
       const upd: CrmActivity = { ...lead, ratePending: undefined, stage: "quoted", value: rq.doc.quote.total,
         quoteInfo: { qid: rq.doc.quote.qid, total: rq.doc.quote.total, validUntil: rq.doc.quote.validUntil ?? undefined, link: `/q/${rq.doc.id}` } };
       await sb.from("crm").upsert({ id: upd.id, doc: upd, status: null, created: upd.created });
-      await notify("quote_ready", { name: rq.doc.traveller.name, mobile: rq.doc.traveller.mobile, email: rq.doc.traveller.email },
+      await notify("quote_ready", { name: rq.doc.traveller.name, mobile: rq.doc.traveller.mobile, email: rq.doc.traveller.email, title: rq.doc.traveller.title },
         { lane: `${rq.doc.from} → ${rq.doc.to}`, ref: rq.doc.id, amount: inr(rq.doc.quote.total), link: `/q/${rq.doc.id}` }, `rel:${rq.doc.id}`);
       released++;
     }

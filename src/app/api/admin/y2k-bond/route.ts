@@ -32,7 +32,7 @@ async function handlePOST(req: Request) {
   if (doc.eventCode !== "Y2K-WED") return NextResponse.json({ error: "NOT_Y2K_WED", detail: "This bond workflow only applies to Y2K-WED bookings." }, { status: 409 });
   const note = (body.note ?? "").trim().slice(0, 200);
   const now = new Date().toISOString();
-  const to = { name: doc.traveller.name, mobile: doc.traveller.mobile, email: doc.traveller.email };
+  const to = { name: doc.traveller.name, mobile: doc.traveller.mobile, email: doc.traveller.email, title: doc.traveller.title };
   const save = async (next: Booking) => {
     const up = await saveOrThrow(sb, next);
     return up.error ? NextResponse.json({ error: up.error.message }, { status: 500 }) : null;

@@ -44,7 +44,7 @@ async function handlePOST(req: Request) {
   const note = (b.note ?? "").trim().slice(0, 200);
   const ref = (b.ref ?? "").trim().slice(0, 60);
   const now = new Date().toISOString();
-  const to = { name: doc.traveller.name, mobile: doc.traveller.mobile, email: doc.traveller.email };
+  const to = { name: doc.traveller.name, mobile: doc.traveller.mobile, email: doc.traveller.email, title: doc.traveller.title };
   const origin = publicOrigin(req);
   let next: Booking;
 

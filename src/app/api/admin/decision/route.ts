@@ -188,7 +188,7 @@ async function handlePOST(req: Request) {
 
   const pay = await loadPayConfig();
   const bank = pay.accountNo ? `${pay.accountName ?? pay.payeeName ?? "Bagdrop"} · ${pay.bankName ?? ""} · A/c ${pay.accountNo}${pay.ifsc ? ` · IFSC ${pay.ifsc}` : ""}` : "";
-  if (template) await notify(template, { name: doc.traveller.name, mobile: doc.traveller.mobile, email: doc.traveller.email }, {
+  if (template) await notify(template, { name: doc.traveller.name, mobile: doc.traveller.mobile, email: doc.traveller.email, title: doc.traveller.title }, {
     ref: doc.id, lane: `${doc.from} → ${doc.to}`, amount: inr(next.quote.total), note,
     upi: pay.upiId ?? "the UPI ID on your dashboard", bank,
     dashboard: `${origin}/account`, link: `${origin}/q/${doc.id}`, paylink,
