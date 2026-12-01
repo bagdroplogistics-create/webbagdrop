@@ -11,7 +11,7 @@
  *  Communication history (Phase 2 of the project plan) is not built yet. */
 import { useEffect, useMemo, useState } from "react";
 import { refreshBookings, watchAdminBookings } from "@/lib/adminApi";
-import { workflowOf, type ActionOp, type StageState, type Workflow, type WorkflowAction } from "@/lib/workflow";
+import { workflowOf, type ActionOp, type StageState, type WorkflowAction } from "@/lib/workflow";
 import { STAGE_LABEL, TRACK_STAGES, type Track } from "@/lib/workflowTracks";
 import type { Booking } from "@/lib/types";
 import { Badge, Button, Card, Input } from "@/components/ui";
@@ -110,12 +110,26 @@ export default function BookingWorkflow({ onOpenModule }: { onOpenModule: (tab: 
         </div>
       </Card>
 
-      {open && <Detail b={open.b} w={open.w} onClose={() => setOpenId(null)} onOpenModule={onOpenModule} />}
+      {open && (
+        <Card>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-display text-sm font-bold">{open.b.traveller.name} · <span className="font-mono text-xs font-normal text-muted">{open.b.id}</span></h3>
+            <Button size="sm" variant="ghost" onClick={() => setOpenId(null)}>Close</Button>
+          </div>
+          <WorkflowPanel b={open.b} onOpenModule={onOpenModule} />
+        </Card>
+      )}
     </div>
   );
 }
 
-function Detail({ b, w, onClose, onOpenModule }: { b: Booking; w: Workflow; onClose: () => void; onOpenModule: (tab: string, bookingId: string) => void }) {
+/** The stage timeline + quotation + next-action buttons, with no outer
+ *  Card/header — embeddable anywhere a booking is already on screen (the
+ *  Booking Workflow tab's own list above, and Shipments' Inbox drawer —
+ *  see Inbox.tsx — so opening an inquiry from Shipments lands straight on
+ *  its real workflow instead of a separate lookup). */
+export function WorkflowPanel({ b, onOpenModule }: { b: Booking; onOpenModule: (tab: string, bookingId: string) => void }) {
+  const w = workflowOf(b);
   const [busyOp, setBusyOp] = useState<ActionOp | null>(null);
   const [noteFor, setNoteFor] = useState<ActionOp | null>(null);
   const [note, setNote] = useState("");
@@ -143,12 +157,7 @@ function Detail({ b, w, onClose, onOpenModule }: { b: Booking; w: Workflow; onCl
   }
 
   return (
-    <Card>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-display text-sm font-bold">{b.traveller.name} · <span className="font-mono text-xs font-normal text-muted">{b.id}</span></h3>
-        <Button size="sm" variant="ghost" onClick={onClose}>Close</Button>
-      </div>
-
+    <div>
       <ol className="mb-4 flex flex-wrap gap-1.5 text-[11px]">
         {w.stages.map((s: StageState) => (
           <li key={s.key} title={s.note} className={`rounded-full px-2.5 py-1 font-semibold ${
@@ -221,6 +230,6 @@ function Detail({ b, w, onClose, onOpenModule }: { b: Booking; w: Workflow; onCl
       </details>
 
       {viewQuote && piDoc && <DocumentView booking={b} doc={piDoc} onClose={() => setViewQuote(false)} />}
-    </Card>
+    </div>
   );
 }

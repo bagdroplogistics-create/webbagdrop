@@ -34,7 +34,7 @@ import SecurityAndAudit from "./SecurityAndAudit";
 /** Shipments hub — the Shipments inbox and the Quotes & payments desk,
  *  merged into ONE module as sub-tabs. Both render unchanged, so every
  *  field, action and share link of each survives the merge. */
-function ShipmentsHub({ search, initial, openId, onOpenOps }: { search: string; initial: "inbox" | "quotes"; openId?: string; onOpenOps?: () => void }) {
+function ShipmentsHub({ search, initial, openId, onOpenOps, onOpenModule }: { search: string; initial: "inbox" | "quotes"; openId?: string; onOpenOps?: () => void; onOpenModule?: (tab: string, bookingId: string) => void }) {
   const [sub, setSub] = useState<"inbox" | "quotes">(initial);
   /* "Open in quote desk" from the inbox: switch to the desk with that booking loaded */
   const [quoteId, setQuoteId] = useState<string | undefined>(undefined);
@@ -48,7 +48,7 @@ function ShipmentsHub({ search, initial, openId, onOpenOps }: { search: string; 
         ))}
       </div>
       <div key={sub} className="anim-in">
-        {sub === "inbox" && <Inbox search={search} openId={openId} onOpenQuote={(id) => { setQuoteId(id); setSub("quotes"); }} onOpenOps={onOpenOps} />}
+        {sub === "inbox" && <Inbox search={search} openId={openId} onOpenQuote={(id) => { setQuoteId(id); setSub("quotes"); }} onOpenOps={onOpenOps} onOpenModule={onOpenModule} />}
         {sub === "quotes" && <QuotesAndPayments openId={quoteId} />}
       </div>
     </div>
@@ -71,9 +71,9 @@ export default function AdminPage() {
     <AdminShell tab={tab} setTab={go} search={search} onSearchChange={setSearch}>
       {tab === "cmd" && <CommandCentre openModule={(k) => go(k as ModuleKey)} />}
       {tab === "flow" && <BookingWorkflow onOpenModule={openInModule} />}
-      {tab === "ship" && <ShipmentsHub search={search} initial="inbox" openId={openId} onOpenOps={() => go("opsx")} />}
+      {tab === "ship" && <ShipmentsHub search={search} initial="inbox" openId={openId} onOpenOps={() => go("opsx")} onOpenModule={openInModule} />}
       {/* the old Quotes & payments tab now lands inside Shipments, quotes sub-tab open */}
-      {tab === "quote" && <ShipmentsHub search={search} initial="quotes" onOpenOps={() => go("opsx")} />}
+      {tab === "quote" && <ShipmentsHub search={search} initial="quotes" onOpenOps={() => go("opsx")} onOpenModule={openInModule} />}
       {tab === "lr" && <LRAndTrips search={search} />}
       {tab === "opsx" && <Operations />}
       {tab === "live" && <LiveTracking />}
