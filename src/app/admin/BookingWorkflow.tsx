@@ -15,6 +15,7 @@ import { workflowOf, type ActionOp, type StageState, type Workflow, type Workflo
 import { STAGE_LABEL, TRACK_STAGES, type Track } from "@/lib/workflowTracks";
 import type { Booking } from "@/lib/types";
 import { Badge, Button, Card, Input } from "@/components/ui";
+import DocumentView from "./DocumentView";
 
 async function postJson(url: string, body: Record<string, unknown>): Promise<{ ok: boolean; error?: string; detail?: string }> {
   try {
@@ -30,6 +31,8 @@ async function runOp(b: Booking, op: ActionOp, extra: { note?: string; total?: n
   switch (op) {
     case "approve": return postJson("/api/admin/decision", { id: b.id, rev: b.rev, decision: "approve", ...(extra.total ? { total: extra.total } : {}) });
     case "reject_decision": return postJson("/api/admin/decision", { id: b.id, rev: b.rev, decision: "reject", note: extra.note });
+    case "unapprove": return postJson("/api/admin/decision", { id: b.id, rev: b.rev, decision: "unapprove" });
+    case "cancel_booking": return postJson("/api/admin/lifecycle", { id: b.id, action: "cancel", reason: extra.note });
     case "verify_payment": return postJson("/api/admin/payments", { id: b.id, action: "verify" });
     case "reject_payment": return postJson("/api/admin/payments", { id: b.id, action: "reject", note: extra.note });
     case "generate_bond": return postJson("/api/admin/y2k-bond", { id: b.id, action: "generate" });
@@ -120,6 +123,9 @@ function Detail({ b, w, onClose, onOpenModule }: { b: Booking; w: Workflow; onCl
   const [price, setPrice] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [viewQuote, setViewQuote] = useState(false);
+  const piDoc = (b.docs ?? []).find((d) => d.type === "PI");
+  const showQuoteDoc = ["quote_created", "quote_sent", "booking_confirmed"].includes(w.activeStageKey ?? "") || w.stages.some((s) => s.key === "quote_created" && s.status === "done");
 
   async function act(a: WorkflowAction, extra: { note?: string; total?: number } = {}) {
     if (!a.op) return;
@@ -155,6 +161,20 @@ function Detail({ b, w, onClose, onOpenModule }: { b: Booking; w: Workflow; onCl
         ))}
       </ol>
 
+      {showQuoteDoc && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white p-2.5">
+          {piDoc ? (
+            <>
+              <span className="text-[12px] text-muted">Quotation {piDoc.no} is ready.</span>
+              <Button size="sm" variant="outline" onClick={() => setViewQuote(true)}>View / download quotation</Button>
+              <span className="text-[11px] text-muted">Download it here to forward yourself, or use Approve above to send the official notification with payment details.</span>
+            </>
+          ) : (
+            <span className="text-[12px] text-muted">No quotation document yet — one is issued automatically once this booking has a price (Approve, or set a price if the lane has none).</span>
+          )}
+        </div>
+      )}
+
       <div className="rounded-xl border border-line bg-paper p-3">
         {w.waitingOn && <p className="text-[13px]"><b>Waiting on:</b> {w.waitingOn}.</p>}
         {!w.waitingOn && !w.activeStageKey && <p className="text-[13px] text-green-800"><b>Nothing pending</b> — every applicable stage for this booking is done.</p>}
@@ -170,7 +190,7 @@ function Detail({ b, w, onClose, onOpenModule }: { b: Booking; w: Workflow; onCl
                 return (
                   <span key={i} className="flex items-center gap-1.5">
                     <Input className="w-56 py-1.5 text-xs" placeholder="Reason — the client sees this" value={note} onChange={(e) => setNote(e.target.value)} />
-                    <Button size="sm" disabled={busyOp === a.op || note.trim().length < 3} onClick={() => void act(a, { note: note.trim() })}>{busyOp === a.op ? "Working…" : "Confirm"}</Button>
+                    <Button size="sm" disabled={busyOp === a.op || note.trim().length < (a.minNoteLength ?? 3)} onClick={() => void act(a, { note: note.trim() })}>{busyOp === a.op ? "Working…" : "Confirm"}</Button>
                     <Button size="sm" variant="ghost" onClick={() => { setNoteFor(null); setNote(""); }}>Cancel</Button>
                   </span>
                 );
@@ -199,6 +219,8 @@ function Detail({ b, w, onClose, onOpenModule }: { b: Booking; w: Workflow; onCl
         <summary className="cursor-pointer font-semibold">This booking&apos;s track: {w.track === "y2k_wed" ? "Y2K wedding (host-billed)" : "normal (priced)"}</summary>
         <p className="mt-1">Stages for this track, in order: {TRACK_STAGES[w.track as Track].map((k) => STAGE_LABEL[k]).join(" → ")}.</p>
       </details>
+
+      {viewQuote && piDoc && <DocumentView booking={b} doc={piDoc} onClose={() => setViewQuote(false)} />}
     </Card>
   );
 }
