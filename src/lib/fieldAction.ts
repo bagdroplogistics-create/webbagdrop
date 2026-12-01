@@ -67,7 +67,7 @@ export async function fieldAction(sb: SupabaseClient, b: Booking, leg: LegKey, c
     case "otp": {
       const r = await newDeliveryOtp(sb, b.id);
       if (!r.ok || !r.otp) return reply(r);
-      const sent = await notify("delivery_otp", { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email },
+      const sent = await notify("delivery_otp", { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email, title: b.traveller.title },
         { ref: b.id, otp: r.otp, captain }, `otp:${b.id}:${Date.now()}`).catch(() => 0);
       kickSweep();
       return reply(r, { sent: sent > 0 });

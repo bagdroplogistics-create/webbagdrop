@@ -41,6 +41,8 @@ interface Draft {
   pnr: string; surname: string;
   bags: number; oversize: number;
   name: string; mobile: string; email: string; note: string;
+  /** optional — same fixed list as the admin's own title selector (QuotesAndPayments.tsx) */
+  title: "" | "Mr." | "Ms." | "Mrs." | "Dr." | "M/s";
 }
 
 interface OtpState {
@@ -66,7 +68,7 @@ export default function Wizard() {
     uc: "d2a", from: "Ahmedabad", to: "Mumbai", fromOther: "", toOther: "",
     pickAddr: "", dropAddr: "", terminal: "",
     date: "", pickupDate: "", deliveryDate: "", slot: "", flight: "", flightTime: "", pnr: "", surname: "",
-    bags: 2, oversize: 0, name: "", mobile: "", email: "", note: "",
+    bags: 2, oversize: 0, name: "", mobile: "", email: "", note: "", title: "",
   });
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((p) => ({ ...p, [k]: v }));
 
@@ -150,7 +152,7 @@ export default function Wizard() {
         body: JSON.stringify({
           otp: { to: otp.sentTo, code: otp.entered.trim(), exp: otp.exp, token: otp.token, channel: otp.channel },
           draft: {
-            uc: d.uc, name: d.name, mobile: d.mobile, email: d.email,
+            uc: d.uc, name: d.name, mobile: d.mobile, email: d.email, title: d.title,
             fromName, toName, pickAddr: d.pickAddr, dropAddr: d.dropAddr,
             date: d.date, pickupDate: d.pickupDate, deliveryDate: d.deliveryDate, slot: d.slot,
             flight: d.flight, flightTime: d.flightTime, pnr: d.pnr, surname: d.surname, bags: d.bags, oversize: d.oversize, note: d.note,
@@ -344,6 +346,11 @@ export default function Wizard() {
             <>
               <H>Traveller details</H>
               <div className="grid gap-x-4 sm:grid-cols-2">
+                <Field label="Title (optional)">
+                  <Select value={d.title} onChange={(e) => set("title", e.target.value as Draft["title"])}>
+                    {(["", "Mr.", "Ms.", "Mrs.", "Dr.", "M/s"] as const).map((t) => <option key={t} value={t}>{t || "Prefer not to say"}</option>)}
+                  </Select>
+                </Field>
                 <Field label="Full name (as on your ID)"><Input value={d.name} onChange={(e) => set("name", e.target.value)} /></Field>
                 <Field label="Mobile"><Input value={d.mobile} onChange={(e) => set("mobile", e.target.value)} placeholder="+91 98XXX XXXXX" inputMode="tel" /></Field>
                 <Field label="Email (for payment details)"><Input value={d.email} onChange={(e) => set("email", e.target.value)} type="email" /></Field>

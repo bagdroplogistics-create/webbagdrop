@@ -78,7 +78,7 @@ export function initY2k(): () => void {
   }
   function fresh(): any {
     const p1 = blankPickup(1); p1.members = ["G01"];
-    return { family: { phone: "", lead: "", email: "", side: "", familyName: "" },
+    return { family: { phone: "", lead: "", email: "", side: "", familyName: "", title: "" },
       members: [blankMember(1)], pickups: [p1], bags: [] as any[], extraReturn: "0", retSameRoom: "room", notes: "",
       ret: { date: "", slot: "", dest: "same", address: "" },
       decl: { items: false, value: false, terms: false, consent: false }, seq: { g: 1, p: 1, b: 0 } };
@@ -194,6 +194,7 @@ export function initY2k(): () => void {
     const ready = leadReady();
     return `<h3 class="ph">Book your pickup</h3><p class="psub">Your details once, then a bag at a time. Family members with bags go below — no need to repeat your number.</p>
   <div class="grid">
+    ${sel("family.title", "Title", ["Mr.", "Ms.", "Mrs.", "Dr.", "M/s"], { ph: "Prefer not to say", opt: true })}
     ${inp("family.lead", "Your name", { ph: "Full name", ac: "name" })}
     ${inp("family.phone", "Mobile", { type: "tel", im: "numeric", ph: "10-digit number", ac: "tel", hint: "Every update about these bags comes to this number on WhatsApp." })}
     ${inp("family.email", "Email", { type: "email", opt: true, ph: "name@example.com", ac: "email" })}
@@ -532,7 +533,7 @@ export function initY2k(): () => void {
       dropAddr: "Taj Aravali Resort, Udaipur",
       zo: "MUM", zd: "NOR", date: isoDate(first.date), ref: EVENT_CODE, slot: first.slot || "",
       bags: st.bags.length - over, oversize: over, billed: Math.max(st.bags.length, 1),
-      traveller: { name: st.family.lead, mobile: st.family.phone, email: st.family.email, res: "in" },
+      traveller: { name: st.family.lead, mobile: st.family.phone, email: st.family.email, res: "in", ...(st.family.title ? { title: st.family.title } : {}) },
       family: { name: st.family.familyName, side: st.family.side, guests: st.members.length },
       payer: { name: "Host account · #Y2K", contact: "" },
       note: st.notes || "", source: "wedding desk · #Y2K",

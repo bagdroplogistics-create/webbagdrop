@@ -44,7 +44,7 @@ export async function amendPaidQuote(sb: SupabaseClient, id: string, changes: In
   if (refused) return refused;
   if (!next || !out) return fail(404, "NOT_FOUND", "Booking not found, or it changed at the same moment — try again.");
   const o = out as { changed: string[]; delta: number; wasTotal: number; newTotal: number };
-  const to = { name: next.traveller.name, mobile: next.traveller.mobile, email: next.traveller.email };
+  const to = { name: next.traveller.name, mobile: next.traveller.mobile, email: next.traveller.email, title: next.traveller.title };
   const d = { ref: next.id, lane: `${next.from} → ${next.to}`, amount: inr(Math.abs(o.delta)), total: inr(o.newTotal), dashboard: "/account", changes: o.changed.join("; ") };
   if (o.delta < 0) {
     /* credit note, numbered race-safe like the Finance desk's */

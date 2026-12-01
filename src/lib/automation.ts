@@ -536,14 +536,22 @@ const LINK_FIELDS = new Set(["link", "dashboard", "portal", "paylink", "track", 
 const absolute = (data: Record<string, string>) =>
   Object.fromEntries(Object.entries(data).map(([k, v]) => [k, LINK_FIELDS.has(k) && typeof v === "string" && v.startsWith("/") ? SITE + v : v]));
 
-export async function notify(template: string, to: { name: string; mobile?: string; email?: string }, raw: Record<string, string>, key: string): Promise<number> {
+/** `title`, when given, is the traveller's own salutation (Traveller.title
+ *  — "Mr."/"Ms."/"Mrs."/"Dr."/"M/s", already a real field, set by staff
+ *  in Shipments/Quotes & payments; never guessed from the name). Every
+ *  template greets by first name alone today ("Hi Priyanka"); this makes
+ *  it "Hi Ms. Priyanka" wherever a title is on file, with zero change to
+ *  the ~40 template strings themselves — they all read the same `name`
+ *  field notify() hands them. */
+export async function notify(template: string, to: { name: string; mobile?: string; email?: string; title?: string }, raw: Record<string, string>, key: string): Promise<number> {
   const t = TEMPLATES[template];
   if (!t) throw new Error(`NO_TEMPLATE:${template}`);
   const data = absolute(raw);
   const firstName = to.name.split(" ")[0] || to.name;
-  const text = t.wa({ name: firstName, ...data });
+  const greetName = to.title ? `${to.title} ${firstName}` : firstName;
+  const text = t.wa({ name: greetName, ...data });
   const fast2sms = FAST2SMS_TEMPLATE_MAP[template];
-  const templateVars = fast2sms ? fast2sms.vars(data, firstName) : undefined;
+  const templateVars = fast2sms ? fast2sms.vars(data, greetName) : undefined;
   const now = new Date().toISOString();
   const rows: OutboxDoc[] = [];
   if (to.mobile) rows.push({ kind: "send.wa", key: `${key}:wa`, to: to.mobile, name: to.name, template, templateVars, text, status: "queued", attempts: 0, createdAt: now });
@@ -870,9 +878,9 @@ async function capturePass(stats: SweepStats) {
       if (l && !("error" in l)) link = l;
     }
     stats.acksQueued += inst && !inst.expired && !paid
-      ? await notify("instant_ack", { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email },
+      ? await notify("instant_ack", { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email, title: b.traveller.title },
           { lane: `${b.from} → ${b.to}`, ref: b.id, amount: inr(b.quote.total), mins: String(inst.holdMinutes ?? 30), paylink: link?.url ?? "", dashboard: "/account" }, `ack:${b.id}`)
-      : await notify("inquiry_ack", { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email },
+      : await notify("inquiry_ack", { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email, title: b.traveller.title },
           { lane: `${b.from} → ${b.to}`, ref: b.id }, `ack:${b.id}`);
     stats.opsQueued += await opsNotify(
       `${inst ? "INSTANT " : "New "}${paid ? "booking" : inst ? "booking — auto-approved, awaiting payment" : "booking request"} · ${b.id}\n${b.traveller.name}${b.traveller.mobile ? ` · +${b.traveller.mobile}` : ""}\n${b.from} → ${b.to} · ${b.bags + b.oversize} pcs · pickup ${b.date || "date TBC"}\nVia ${b.source ?? "website"}${paid ? ` · Paid ${inr(b.pay!.amount)}` : " · Rate to confirm"}`,
@@ -927,7 +935,7 @@ async function eventPass(stats: SweepStats) {
   for (const r of data ?? []) {
     const b = r.doc as Booking;
     if (looksLikeTestBooking(b)) continue; // QA traffic against prod — never worth a WhatsApp/email send
-    const to = { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email };
+    const to = { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email, title: b.traveller.title };
     const d = { ref: b.id, lane: `${b.from} → ${b.to}`, from: b.from, to: b.to, date: b.date, slot: b.slot || "as planned", pieces: pcsLabel(b.bags, b.oversize, "bags"), amount: inr(b.pay?.amount ?? 0) };
     if (isPaid(b)) {
       stats.paidQueued += await notify("payment_received", to, d, `paid:${b.id}`);
@@ -1105,7 +1113,7 @@ async function agentPass(stats: SweepStats) {
  *  ops, confirm a top-up to the customer, and kick the sweep so the receipt,
  *  5% GST invoice and bond request go out. A duplicate is flagged for refund. */
 export async function announcePayment(b: Booking, p: { kind: "full" | "topup"; amount: number; paymentId: string; method?: string; duplicate: boolean; via: string }) {
-  const to = { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email };
+  const to = { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email, title: b.traveller.title };
   if (p.duplicate) {
     await opsNotify(`DUPLICATE ONLINE PAYMENT · ${b.id} · ${b.traveller.name} · ${inr(p.amount)} · Razorpay ${p.paymentId} — the booking was already paid. Refund this payment in the Razorpay dashboard.`, `Duplicate payment to refund · ${b.id}`, `rzpdup:${p.paymentId}`);
     return;
@@ -1179,7 +1187,7 @@ async function instantHoldPass(stats: SweepStats) {
     const link = gatewayLinkOf(b);
     if (link) await cancelPaymentLink(link.id);
     stats.opsQueued += await opsNotify(`Instant hold lapsed · ${b.id} · ${b.traveller.name} · ${b.from} → ${b.to} — not paid in time, now waiting for a decision in Shipments.`, `Instant hold lapsed · ${b.id}`, `ops:lapse:${b.id}`);
-    await notify("instant_lapsed", { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email }, { ref: b.id, lane: `${b.from} → ${b.to}`, dashboard: "/account" }, `lapse:${b.id}`);
+    await notify("instant_lapsed", { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email, title: b.traveller.title }, { ref: b.id, lane: `${b.from} → ${b.to}`, dashboard: "/account" }, `lapse:${b.id}`);
   }
 }
 
@@ -1196,7 +1204,7 @@ async function cadencePass(stats: SweepStats) {
     const b = r.doc as Booking;
     /* skip only once money is verified OR the customer already sent proof */
     if (isPaid(b) || b.pay?.status === "submitted") continue;
-    const to = { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email };
+    const to = { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email, title: b.traveller.title };
     const ageH = (now - new Date(b.created).getTime()) / 3600_000;
     const d = { ref: b.id, lane: `${b.from} → ${b.to}`, amount: inr(b.quote.total), link: `/q/${b.id}` };
 
@@ -1448,7 +1456,7 @@ async function compliancePass(stats: SweepStats) {
   for (const r of data ?? []) {
     const b = r.doc as Booking;
     if (!AADHAAR_REQUIRED || !(isPaid(b) || b.payer) || b.identity?.ok || !b.date || b.date > tomorrow || b.date < today) continue;
-    const to = { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email };
+    const to = { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email, title: b.traveller.title };
     const d = { ref: b.id, lane: `${b.from} → ${b.to}`, date: b.date, link: `/verify/${b.id}` };
     stats.paidQueued += await notify("kyc_due", to, d, `kycdue:${b.id}:${today}`);
     const why = (b.admin as { aadhaarLocked?: boolean }).aadhaarLocked ? "Aadhaar locked" : b.kyc?.status === "docs_submitted" ? "documents waiting for OUR review" : b.kyc?.status === "docs_rejected" ? "documents rejected, client to re-upload" : "bond not signed";

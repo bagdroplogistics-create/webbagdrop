@@ -28,7 +28,7 @@ async function handlePOST(req: Request) {
   const doc = data.doc as Booking;
   const note = (b.note ?? "").trim().slice(0, 200);
   const now = new Date().toISOString();
-  const to = { name: doc.traveller.name, mobile: doc.traveller.mobile, email: doc.traveller.email };
+  const to = { name: doc.traveller.name, mobile: doc.traveller.mobile, email: doc.traveller.email, title: doc.traveller.title };
   const save = async (next: Booking) => {
     const up = await saveOrThrow(sb, next);
     return up.error ? NextResponse.json({ error: up.error.message }, { status: 500 }) : null;
