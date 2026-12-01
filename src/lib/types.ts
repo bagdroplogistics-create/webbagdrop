@@ -212,7 +212,7 @@ export interface Booking {
     version: string;
     textHash?: string;
     generatedAt?: string; sentAt?: string; lastSentAt?: string; resendCount?: number;
-    signedAt?: string; signerName?: string;
+    signedAt?: string; signerName?: string; place?: string;
     signatureArtifact?: { kind: "typed" | "drawn"; path?: string };
     /** the separate, mandatory jewellery/valuables checkbox — never folded into `acceptedSections` */
     jewelleryAck?: boolean;
