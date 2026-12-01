@@ -12,7 +12,19 @@ import { STAGE_LABEL, TRACK_STAGES, trackOf, type StageKey, type Track } from ".
 import type { Booking } from "./types";
 
 export interface StageState { key: StageKey; label: string; status: "done" | "active" | "pending" | "skipped"; note?: string }
-export interface WorkflowAction { label: string; tab: string; kind: "primary" | "secondary" }
+
+/** `op`, when present, is a real inline action BookingWorkflow.tsx can run
+ *  on the spot — the exact same API route the owning module already uses
+ *  (decision/payments/y2k-bond/finance-doc), never a reimplementation.
+ *  `tab` is always included too, as the fallback "open the real module"
+ *  link for anything the op can't cover (e.g. an inquiry needing a fresh
+ *  price). Field-operation stages (pickup/trip/delivery) have no `op` at
+ *  all — they genuinely need Operations' captain/vehicle pickers and
+ *  scan/photo/OTP evidence, which a one-click button can't honestly
+ *  replace. */
+export type ActionOp = "approve" | "reject_decision" | "verify_payment" | "reject_payment"
+  | "generate_bond" | "send_bond" | "resend_bond" | "verify_bond" | "reject_bond" | "issue_invoice";
+export interface WorkflowAction { label: string; tab: string; op?: ActionOp; needsNote?: boolean; kind: "primary" | "secondary" }
 export interface Workflow { track: Track; stages: StageState[]; activeStageKey: StageKey | null; waitingOn?: string; actions: WorkflowAction[] }
 
 const CONFIRMED_STATUSES = ["accepted", "assigned", "picked_up", "in_transit", "delivered"];
@@ -42,7 +54,8 @@ function doneOf(key: StageKey, b: Booking): { done: boolean; skip?: string } {
       return { done: !!b.y2kBond && b.y2kBond.status !== "pending" };
     case "y2k_bond_signed":
       if (!Y2K_BOND_WORKFLOW_ENABLED && !b.y2kBond) return { done: false, skip: "Y2K bond auto-workflow is OFF (src/lib/phase.ts)." };
-      return { done: b.y2kBond?.status === "signed" };
+      // signed isn't enough on its own — staff must verify it (Y2K Bond Desk) before it counts as done here
+      return { done: b.y2kBond?.status === "signed" && !!b.y2kBond.verifiedAt };
     case "pickup_scheduled": return { done: !!ms.assign };
     case "pickup_completed": return { done: !!ms.picked };
     case "trip_assigned": return { done: !!opsOf(b).legs?.linehaul };
@@ -74,16 +87,19 @@ export function workflowOf(b: Booking): Workflow {
       case "quote_created":
       case "quote_sent":
       case "booking_confirmed":
+        actions.push({ label: "Approve", tab: "ship", op: "approve", kind: "primary" });
+        actions.push({ label: "Reject", tab: "ship", op: "reject_decision", needsNote: true, kind: "secondary" });
         // "quote" is an internal sub-tab of Shipments, not its own nav entry
         // (AdminShell resets any tab outside the visible nav list) — "ship"
-        // is the real, reachable module; "Open in quote desk" from there
-        // reaches the quotes sub-tab.
-        actions.push({ label: "Open in Shipments · quotes & payments", tab: "ship", kind: "primary" });
+        // is the real, reachable module, for anything needing a fresh price.
+        actions.push({ label: "Open in Shipments · quotes & payments", tab: "ship", kind: "secondary" });
         break;
       case "payment_requested":
       case "payment_received":
-        if (b.pay?.status === "submitted") actions.push({ label: "Verify payment in Finance", tab: "fin", kind: "primary" });
-        else waitingOn = "the client's payment";
+        if (b.pay?.status === "submitted") {
+          actions.push({ label: "Verify payment", tab: "fin", op: "verify_payment", kind: "primary" });
+          actions.push({ label: "Reject payment", tab: "fin", op: "reject_payment", needsNote: true, kind: "secondary" });
+        } else waitingOn = "the client's payment";
         break;
       case "indemnity_bond_sent":
         actions.push({ label: "Open Identity & compliance", tab: "id", kind: "primary" });
@@ -93,11 +109,19 @@ export function workflowOf(b: Booking): Workflow {
         actions.push({ label: "Open Identity & compliance", tab: "id", kind: "secondary" });
         break;
       case "y2k_bond_sent":
-        actions.push({ label: Y2K_BOND_WORKFLOW_ENABLED ? "Send the Y2K indemnity bond" : "Generate the Y2K bond manually (automation is off)", tab: "y2kb", kind: "primary" });
+        if (!b.y2kBond) actions.push({ label: "Generate the Y2K bond", tab: "y2kb", op: "generate_bond", kind: "primary" });
+        else actions.push({ label: "Send the Y2K indemnity bond", tab: "y2kb", op: "send_bond", kind: "primary" });
         break;
       case "y2k_bond_signed":
-        waitingOn = "the family signing the indemnity bond";
-        actions.push({ label: "Open the Y2K Bond Desk", tab: "y2kb", kind: "secondary" });
+        if (b.y2kBond?.status === "signed") {
+          actions.push({ label: "Verify — ready for pickup", tab: "y2kb", op: "verify_bond", kind: "primary" });
+          actions.push({ label: "Reject — ask to sign again", tab: "y2kb", op: "reject_bond", needsNote: true, kind: "secondary" });
+        } else if (b.y2kBond?.status === "rejected") {
+          actions.push({ label: "Re-send the Y2K indemnity bond", tab: "y2kb", op: "resend_bond", kind: "primary" });
+        } else {
+          waitingOn = "the family signing the indemnity bond";
+          actions.push({ label: "Re-send the signing link", tab: "y2kb", op: "resend_bond", kind: "secondary" });
+        }
         break;
       case "pickup_scheduled":
         actions.push({ label: "Assign a pickup captain in Operations", tab: "opsx", kind: "primary" });
@@ -110,13 +134,13 @@ export function workflowOf(b: Booking): Workflow {
         actions.push({ label: "Open in Operations", tab: "opsx", kind: "primary" });
         break;
       case "invoice_generated":
-        actions.push({ label: "Issue the invoice in Finance", tab: "fin", kind: "primary" });
+        actions.push({ label: "Issue the invoice", tab: "fin", op: "issue_invoice", kind: "primary" });
         break;
       default:
         break;
     }
     if (!activeStageKey && track === "normal" && !doneOf("invoice_generated", b).done) {
-      actions.push({ label: "Issue the invoice in Finance", tab: "fin", kind: "secondary" });
+      actions.push({ label: "Issue the invoice", tab: "fin", op: "issue_invoice", kind: "secondary" });
     }
   }
 
