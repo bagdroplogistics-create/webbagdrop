@@ -72,7 +72,7 @@ const ev = (text: string, by: "customer" | "admin" = "customer") => ({ at: new D
 
 /** a signing problem → the client and the compliance desk both hear about it */
 async function issue(b: Booking, clientText: string, opsText: string, key: string) {
-  await notify("kyc_issue", { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email },
+  await notify("kyc_issue", { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email, title: b.traveller.title },
     { ref: b.id, note: clientText, link: `/verify/${b.id}` }, `kycissue:${b.id}:${key}`);
   await opsNotify(`COMPLIANCE ISSUE · ${b.id} · ${b.traveller.name} · ${opsText} — open BAGDROP OS → Identity & compliance.`, `Compliance issue · ${b.id}`, `ops:kycissue:${b.id}:${key}`);
 }

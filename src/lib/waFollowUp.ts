@@ -72,7 +72,7 @@ export async function waFollowUpPass(sb: SB): Promise<{ sent: number; skipped: n
     const name = booking.traveller.name;
     const lane = `${booking.from} → ${booking.to}`;
     const d = { lane, ref: booking.id, amount: inr(booking.quote?.total ?? 0), link: `/q/${booking.id}` };
-    await notify(cfg.followUp.template, { name, mobile: booking.traveller.mobile, email: booking.traveller.email }, d, `wafollowup:${booking.id}:${(conv.followUp.stage ?? 0) + 1}`);
+    await notify(cfg.followUp.template, { name, mobile: booking.traveller.mobile, email: booking.traveller.email, title: booking.traveller.title }, d, `wafollowup:${booking.id}:${(conv.followUp.stage ?? 0) + 1}`);
     kickSweep();
     sent++;
     const stage = (conv.followUp.stage ?? 0) + 1;

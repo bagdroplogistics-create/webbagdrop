@@ -70,6 +70,6 @@ export async function restoreBooking(sb: SupabaseClient, id: string, by: string)
 
 async function tellClient(b: Booking, template: string, extra: Record<string, string>, key: string) {
   if (!b.traveller?.mobile && !b.traveller?.email) return;
-  await notify(template, { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email },
+  await notify(template, { name: b.traveller.name, mobile: b.traveller.mobile, email: b.traveller.email, title: b.traveller.title },
     { ref: b.id, lane: `${b.from} → ${b.to}`, date: b.date, dashboard: "/account", ...extra }, key).catch(() => 0);
 }
