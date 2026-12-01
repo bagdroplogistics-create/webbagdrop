@@ -167,6 +167,7 @@ function EventDetail({
   const families = useMemo(() => bookings.map(teamView), [bookings]);
   const confirmedFamilies = useMemo(() => bookings.filter((b) => weddingStatus(b).stage === "confirmed"), [bookings]);
   const [showConfirmedDoc, setShowConfirmedDoc] = useState(false);
+  const [pickupSheetFor, setPickupSheetFor] = useState<Booking | null>(null);
 
   /* a bag past "Booked" needs the guest's Aadhaar; the team may override, which the server stamps on the record */
   const [gate, setGate] = useState<{ b: Booking; tagId: string; stage: string; msg: string } | null>(null);
@@ -214,6 +215,15 @@ function EventDetail({
         </div>
       </div>
       {showConfirmedDoc && <ConfirmedFamiliesDoc families={confirmedFamilies} event={event} onClose={() => setShowConfirmedDoc(false)} />}
+      {pickupSheetFor && (
+        <ConfirmedFamiliesDoc
+          families={[pickupSheetFor]}
+          event={event}
+          onClose={() => setPickupSheetFor(null)}
+          title="PICKUP SHEET · NO PRICE"
+          filename={`${pickupSheetFor.id}-Pickup-Sheet.pdf`}
+        />
+      )}
       {err && <p className="mb-2 text-xs text-red-700">{err}</p>}
       {gate && (
         <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
@@ -279,6 +289,12 @@ function EventDetail({
                   )}
                   {" · "}
                   <a className="font-semibold text-brand hover:underline" href={withBase(`/api/admin/wedding-tags?event=${encodeURIComponent(event.id)}&id=${encodeURIComponent(b.id)}&media=4x6&mark=1`)} target="_blank" rel="noreferrer">Print this family&apos;s tags</a>
+                  {weddingStatus(b).stage !== "waiting" && (
+                    <>
+                      {" · "}
+                      <button type="button" className="cursor-pointer font-semibold text-brand hover:underline" onClick={() => setPickupSheetFor(b)}>Pickup sheet (no price)</button>
+                    </>
+                  )}
                 </p>
                 {b.eventCode === "Y2K-WED" && (
                   <p className="text-xs text-muted">

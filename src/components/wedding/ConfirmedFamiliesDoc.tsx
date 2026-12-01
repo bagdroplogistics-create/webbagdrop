@@ -28,8 +28,8 @@ const BAG_TYPE_LABEL: Record<string, string> = {
   trolley: "Trolley bag", suitcase: "Suitcase", duffel: "Duffel bag", backpack: "Backpack", box: "Box", other: "Bag",
 };
 
-export default function ConfirmedFamiliesDoc({ families, event, onClose }: {
-  families: Booking[]; event: BagdropEvent; onClose: () => void;
+export default function ConfirmedFamiliesDoc({ families, event, onClose, title = "CONFIRMED FAMILIES", filename }: {
+  families: Booking[]; event: BagdropEvent; onClose: () => void; title?: string; filename?: string;
 }) {
   const pageRef = useRef<HTMLDivElement>(null);
   const [downloading, setDownloading] = useState(false);
@@ -54,7 +54,7 @@ export default function ConfirmedFamiliesDoc({ families, event, onClose }: {
         pdf.addImage(img, "PNG", 0, y, pageW, imgH);
         remaining -= pageH;
       }
-      pdf.save(`${event.id}-Confirmed-Families.pdf`);
+      pdf.save(filename ?? `${event.id}-Confirmed-Families.pdf`);
     } catch (e) {
       console.error("Confirmed families PDF download failed:", e instanceof Error ? e.message : e);
       alert("Couldn't build the PDF — try Print instead and save as PDF from there.");
@@ -83,9 +83,9 @@ export default function ConfirmedFamiliesDoc({ families, event, onClose }: {
               <div className="text-[9px] font-semibold tracking-[0.2em] opacity-90">INDIA&apos;S FIRST DIGITAL BAGGAGE INFRASTRUCTURE</div>
             </div>
             <div className="text-right">
-              <div className="text-[11px] font-semibold tracking-[0.25em] opacity-90">CONFIRMED FAMILIES</div>
+              <div className="text-[11px] font-semibold tracking-[0.25em] opacity-90">{title}</div>
               <div className="font-display text-lg font-extrabold">{event.name}</div>
-              <div className="mt-0.5 text-[10px] font-semibold tracking-[0.15em] opacity-90">{event.id} · {families.length} FAMILIES</div>
+              <div className="mt-0.5 text-[10px] font-semibold tracking-[0.15em] opacity-90">{event.id} · {families.length} FAMIL{families.length === 1 ? "Y" : "IES"}</div>
             </div>
           </div>
 
