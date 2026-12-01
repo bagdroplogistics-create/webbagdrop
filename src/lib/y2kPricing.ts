@@ -9,8 +9,8 @@
 export const Y2K_PER_BAG_INR = 1500; // GST-inclusive, final — no GST added on top
 export const Y2K_INSURANCE_PER_BAG_INR = 0; // set once the team confirms a rate
 
-export const Y2K_MIN_BAGS_PER_ADDRESS = 2;
-export const Y2K_MIN_BAGS_MESSAGE = "Minimum 2 bags are required per pickup address for Wedding Y2K bookings.";
+export const Y2K_MIN_BAGS_PER_ADDRESS = 1;
+export const Y2K_MIN_BAGS_MESSAGE = "At least 1 bag is required per pickup address for Wedding Y2K bookings.";
 export const Y2K_CANCEL_POLICY =
   "Once your Wedding Y2K inquiry has been submitted, the booking cannot be cancelled online. If you need to request a cancellation, please contact our Bagdrop team directly at 6357115711.";
 
