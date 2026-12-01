@@ -36,6 +36,16 @@ export function readPassToken(t: string): string | null {
   return same(sig, mac(`pass|${id}`)) ? id : null;
 }
 
+/** /bd/<id>.<sig> — the Y2K-WED indemnity bond signing page. (Not /b: that
+ *  path already serves /b/[plate], a different dynamic route.) */
+export const bondToken = (id: string) => `${id}.${mac(`bond|${id}`)}`;
+export const bondPath = (id: string) => withBase(`/bd/${bondToken(id)}`);
+export function readBondToken(t: string): string | null {
+  const [id, sig, extra] = (t ?? "").split(".");
+  if (extra !== undefined || !ID.test(id ?? "") || !sig) return null;
+  return same(sig, mac(`bond|${id}`)) ? id : null;
+}
+
 export const driverToken = (id: string, leg: TrackLeg) => `${id}.${leg}.${mac(`drv|${id}|${leg}`)}`;
 export const driverPath = (id: string, leg: TrackLeg) => withBase(`/d/${driverToken(id, leg)}`);
 export function readDriverToken(t: string): { id: string; leg: TrackLeg } | null {

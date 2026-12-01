@@ -201,6 +201,28 @@ export interface Booking {
     docs?: { path: string; kind: "passport" | "visa" | "aadhaar" | "other"; name?: string; at: string }[];
     submissions?: number; note?: string; reviewedAt?: string; reviewedBy?: string;
   } | null;
+  /** Y2K-WED indemnity bond (2026-12-01) — a separate, wedding-only bond,
+   *  distinct from `indemnity`/`kyc` above which govern the unrelated
+   *  general-booking flow. Generated once, automatically, right after the
+   *  Move Pass is sent (gated by Y2K_BOND_WORKFLOW_ENABLED — see phase.ts),
+   *  signed via the signed link src/lib/trackLinks.ts#bondPath, verified by
+   *  the team in the Y2K bond desk (src/app/admin/Y2kBondDesk.tsx). */
+  y2kBond?: {
+    status: "pending" | "sent" | "signed" | "rejected";
+    version: string;
+    textHash?: string;
+    generatedAt?: string; sentAt?: string; lastSentAt?: string; resendCount?: number;
+    signedAt?: string; signerName?: string;
+    signatureArtifact?: { kind: "typed" | "drawn"; path?: string };
+    /** the separate, mandatory jewellery/valuables checkbox — never folded into `acceptedSections` */
+    jewelleryAck?: boolean;
+    acceptedSections?: string[];
+    rejection?: { at: string; by: string; note: string } | null;
+    verifiedAt?: string; verifiedBy?: string;
+    originalPdfPath?: string;
+    /** write-once: a verified signed PDF is never silently replaced */
+    signedPdfPath?: string;
+  } | null;
   admin: Record<string, unknown>;
   /** revision for compare-and-swap writes (src/lib/bookingStore.ts) */
   rev?: number;
