@@ -336,7 +336,7 @@ export const TEMPLATES: Record<string, T> = {
    * anywhere in production: Y2K_BOND_WORKFLOW_ENABLED is OFF. See
    * src/lib/y2kIndemnity.ts and the project plan before relying on this. */
   y2k_bond_sign: {
-    wa: (d) => `Hi, please sign the Y2K-WED indemnity bond for booking ${d.ref} (${d.event}) before pickup. Jewellery and valuables are NOT accepted — please do not pack them. Sign here: ${d.bond}${d.note ? `\n\nNote from our team: ${d.note}` : ""}`,
+    wa: (d) => `Hi ${d.name}, please sign the Y2K-WED indemnity bond for booking ${d.ref} (${d.event}) before pickup. Jewellery and valuables are NOT accepted — please do not pack them. Sign here: ${d.bond}${d.note ? `\n\nNote from our team: ${d.note}` : ""}`,
     subject: (d) => `Please sign your indemnity bond · ${d.ref}`,
   },
 };
