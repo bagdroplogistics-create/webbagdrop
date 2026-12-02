@@ -4,6 +4,7 @@ import { isAdminRequest } from "@/lib/adminAuth";
 import { serviceClient } from "@/lib/supabaseAdmin";
 import { notify, opsNotify } from "@/lib/automation";
 import { bondPath } from "@/lib/trackLinks";
+import { Y2K_BOND_NOTIFY_ENABLED } from "@/lib/phase";
 import { Y2K_BOND_VERSION } from "@/lib/y2kIndemnity";
 import type { Booking } from "@/lib/types";
 
@@ -50,13 +51,17 @@ async function handlePOST(req: Request) {
       if (!doc.y2kBond) return NextResponse.json({ error: "NO_BOND", detail: "Generate the bond first." }, { status: 409 });
       if (doc.y2kBond.status === "signed") return NextResponse.json({ error: "ALREADY_SIGNED" }, { status: 409 });
       const resendCount = (doc.y2kBond.resendCount ?? 0) + (body.action === "resend" ? 1 : 0);
+      const sentWord = body.action === "resend" ? "re-sent" : "sent";
       const fail = await save({
         ...doc,
         y2kBond: { ...doc.y2kBond, status: "sent", sentAt: doc.y2kBond.sentAt ?? now, lastSentAt: now, resendCount },
-        events: [...doc.events, { at: now, by: "admin", text: `Y2K-WED bond signing link ${body.action === "resend" ? "re-sent" : "sent"} by staff` }],
+        events: [...doc.events, { at: now, by: "admin", text: Y2K_BOND_NOTIFY_ENABLED ? `Y2K-WED bond signing link ${sentWord} by staff` : `Y2K-WED bond marked ${sentWord} by staff — customer email/WhatsApp paused (Y2K_BOND_NOTIFY_ENABLED is off), share the link some other way for now` }],
       });
       if (fail) return fail;
-      await notify("y2k_bond_sign", to, { ref: doc.id, event: doc.eventName || "the wedding", bond: bondPath(doc.id) }, `y2kbond:${doc.id}:${body.action}:${now}`);
+      // Paused 2026-12-02 pending insurance wording in the bond text — see src/lib/phase.ts.
+      if (Y2K_BOND_NOTIFY_ENABLED) {
+        await notify("y2k_bond_sign", to, { ref: doc.id, event: doc.eventName || "the wedding", bond: bondPath(doc.id) }, `y2kbond:${doc.id}:${body.action}:${now}`);
+      }
       return NextResponse.json({ ok: true });
     }
     case "verify": {
@@ -72,10 +77,13 @@ async function handlePOST(req: Request) {
       const fail = await save({
         ...doc,
         y2kBond: { ...doc.y2kBond, status: "rejected", rejection: { at: now, by: "admin", note } },
-        events: [...doc.events, { at: now, by: "admin", text: `Y2K-WED bond REJECTED by staff · ${note} — family must sign again` }],
+        events: [...doc.events, { at: now, by: "admin", text: Y2K_BOND_NOTIFY_ENABLED ? `Y2K-WED bond REJECTED by staff · ${note} — family must sign again` : `Y2K-WED bond REJECTED by staff · ${note} — family must sign again (customer email/WhatsApp paused, Y2K_BOND_NOTIFY_ENABLED is off; tell them some other way for now)` }],
       });
       if (fail) return fail;
-      await notify("y2k_bond_sign", to, { ref: doc.id, event: doc.eventName || "the wedding", bond: bondPath(doc.id), note }, `y2kbond:${doc.id}:reject:${now}`);
+      // Paused 2026-12-02 pending insurance wording in the bond text — see src/lib/phase.ts.
+      if (Y2K_BOND_NOTIFY_ENABLED) {
+        await notify("y2k_bond_sign", to, { ref: doc.id, event: doc.eventName || "the wedding", bond: bondPath(doc.id), note }, `y2kbond:${doc.id}:reject:${now}`);
+      }
       return NextResponse.json({ ok: true });
     }
   }
