@@ -63,7 +63,7 @@ function Form({ token, bond, onSigned }: { token: string; bond: BondView; onSign
   const padRef = useRef<SignaturePadHandle>(null);
 
   const allChecked = Y2K_REQUIRED_IDS.every((id) => checked[id]);
-  const canSubmit = allChecked && jewelleryAck && signerName.trim().length >= 3;
+  const canSubmit = allChecked && jewelleryAck && signerName.trim().length >= 3 && idLine.trim().length >= 4;
 
   async function submit() {
     if (!canSubmit || busy) return;
@@ -99,7 +99,7 @@ function Form({ token, bond, onSigned }: { token: string; bond: BondView; onSign
       <p className="mb-3 text-[13px] leading-relaxed">{Y2K_OPENING(bond.name, idLine || "my identity as given to Bagdrop", bond.event)}</p>
 
       <div className="mb-3">
-        <label className="mb-1 block text-xs font-semibold text-muted">ID (optional — Aadhaar, passport or licence no.)</label>
+        <label className="mb-1 block text-xs font-semibold text-muted">ID (required — Aadhaar, passport or licence no.) *</label>
         <input className="w-full rounded-lg border border-line px-3 py-2 text-sm" value={idLine} onChange={(e) => setIdLine(e.target.value.slice(0, 60))} placeholder="e.g. Aadhaar XXXX 1234" />
       </div>
 
