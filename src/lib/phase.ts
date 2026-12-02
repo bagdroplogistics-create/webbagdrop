@@ -29,3 +29,12 @@ export const DRIVER_APP_ENABLED = process.env.NEXT_PUBLIC_DRIVER_APP === "1";
  *                        WORKFLOW_ENABLED run live for a while. */
 export const Y2K_BOND_WORKFLOW_ENABLED = process.env.Y2K_BOND_WORKFLOW_ENABLED === "1";
 export const Y2K_BOND_PICKUP_GATE_ENABLED = process.env.Y2K_BOND_PICKUP_GATE_ENABLED === "1";
+
+/** Y2K-WED bond (2026-12-02) — whether the customer-facing email/WhatsApp
+ *  signing link actually goes out. OFF by default: staff can still
+ *  generate and track the bond through the desk (gated separately by
+ *  Y2K_BOND_WORKFLOW_ENABLED / the desk's own send button above), but no
+ *  message reaches the customer until the bond text covers insurance and
+ *  that wording is approved. Set Y2K_BOND_NOTIFY_ENABLED=1 once that's
+ *  done and the founder says to resume sending. */
+export const Y2K_BOND_NOTIFY_ENABLED = process.env.Y2K_BOND_NOTIFY_ENABLED === "1";
