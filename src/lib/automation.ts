@@ -14,7 +14,7 @@
  *  · A row failing MAX_ATTEMPTS lands in status "dead" (the dead-letter
  *    queue) — never silently dropped. The admin Automation desk shows it. */
 import { LR_CONFIRMED, buildLr, withLrMilestone } from "./lrIssue";
-import { AADHAAR_REQUIRED, DRIVER_APP_ENABLED, Y2K_BOND_WORKFLOW_ENABLED, sincePhase1 } from "./phase";
+import { AADHAAR_REQUIRED, DRIVER_APP_ENABLED, Y2K_BOND_NOTIFY_ENABLED, Y2K_BOND_WORKFLOW_ENABLED, sincePhase1 } from "./phase";
 import { Y2K_BOND_VERSION } from "./y2kIndemnity";
 import { mutateBooking } from "./bookingStore";
 import { bagJourneyPass } from "./bagJourney";
@@ -890,8 +890,13 @@ async function eventPass(stats: SweepStats) {
           events: [...fresh.events, { at: new Date().toISOString(), by: "admin", text: "Y2K-WED indemnity bond generated — signing link queued" }],
         })));
         if (updated) {
-          stats.milestoneQueued += await notify("y2k_bond_sign", to, { ...d, event: b.eventName || "the wedding", bond: bondPath(b.id) }, `y2kbond:${b.id}`);
-          stats.opsQueued += await opsNotify(`Y2K-WED bond sent · ${b.id} · ${b.traveller.name}`, `Y2K bond sent · ${b.id}`, `ops:y2kbond:${b.id}`);
+          /* Y2K_BOND_NOTIFY_ENABLED paused (2026-12-02) — bond keeps
+           * generating for staff to track, but no email/WhatsApp reaches
+           * the customer until the insurance wording is in and approved. */
+          if (Y2K_BOND_NOTIFY_ENABLED) {
+            stats.milestoneQueued += await notify("y2k_bond_sign", to, { ...d, event: b.eventName || "the wedding", bond: bondPath(b.id) }, `y2kbond:${b.id}`);
+          }
+          stats.opsQueued += await opsNotify(`Y2K-WED bond generated · ${b.id} · ${b.traveller.name}${Y2K_BOND_NOTIFY_ENABLED ? "" : " — customer notification paused (Y2K_BOND_NOTIFY_ENABLED is off)"}`, `Y2K bond generated · ${b.id}`, `ops:y2kbond:${b.id}`);
         }
       } catch (e) { console.error("Y2K-WED bond generation failed:", e instanceof Error ? e.message : e); }
     }
