@@ -76,6 +76,7 @@ async function handlePOST(req: Request) {
     return NextResponse.json({ error: "JEWELLERY_ACK_REQUIRED", detail: "Please confirm separately that no jewellery, cash or valuables are packed in your bags." }, { status: 400 });
   }
   const idLine = str(body.idLine, 60);
+  if (idLine.length < 4) return NextResponse.json({ error: "ID_REQUIRED", detail: "Enter an Aadhaar, passport or licence number." }, { status: 400 });
   const place = str(body.place, 60);
   const event = b.eventName || "this wedding event";
   const name = b.family?.name || b.traveller.name;
