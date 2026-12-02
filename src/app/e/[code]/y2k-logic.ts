@@ -42,9 +42,10 @@ export function initY2k(): () => void {
   const WEIGHTS: Record<string, string[]> = { small: ["Under 10 kg", "10–15 kg"], large: ["15–23 kg", "23–32 kg"] };
   const COLOURS = ["Black", "Navy", "Grey", "Silver", "Red", "Maroon", "Green", "Blue", "Brown", "Beige", "Pink", "White"];
   const OTHER = "Other";
-  // one pickup window: 9, 10 and 11 December
-  const PICK_DATES = ["9 Dec", "10 Dec", "11 Dec"];
-  const SLOTS = ["Morning · 10 AM–1 PM", "Midday · 1–3 PM", "Afternoon · 3–6 PM"];
+  // pickup window: 9 and 10 December only — 11 Dec is closed, already at
+  // maximum bag-pickup capacity for that day (2026-12-02)
+  const PICK_DATES = ["9 Dec", "10 Dec"];
+  const SLOTS = ["10 AM–7 PM"];
   // guests leave Udaipur on 18 or 19 December; return pickups follow the same two days
   const RET_DATES = ["18 Dec", "19 Dec"];
   const RET_SLOTS = ["Before 9 AM", "9 AM–12 PM", "12–3 PM", "At checkout time"];
