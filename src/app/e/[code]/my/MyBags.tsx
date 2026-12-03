@@ -26,11 +26,13 @@ type Fam = {
   canAddBag?: boolean;
 };
 
-const BAG_TYPE_OPTIONS: [string, string][] = [
-  ["small", "Small bag"], ["medium", "Medium suitcase"], ["large", "Large bag"],
-  ["cabin", "Cabin bag"], ["garment", "Garment bag"], ["trunk", "Trunk / duffel"],
-  ["gift", "Gift / hamper box"], ["decor", "Décor crate"],
-];
+/** The exact same sizes, weight bands and colours the booking wizard itself
+ *  offers (src/app/e/[code]/y2k-logic.ts) — a bag added later asks for the
+ *  same fields as a bag added at booking time. */
+const SIZE_OPTIONS: [string, string][] = [["small", "Small bag"], ["large", "Large bag"]];
+const WEIGHTS: Record<string, string[]> = { small: ["Under 10 kg", "10–15 kg"], large: ["15–23 kg", "23–32 kg"] };
+const COLOURS = ["Black", "Navy", "Grey", "Silver", "Red", "Maroon", "Green", "Blue", "Brown", "Beige", "Pink", "White"];
+const COLOUR_OTHER = "Other";
 
 const NOTE: Record<string, string> = {
   waiting: "Request received. Bagdrop is reviewing it and will WhatsApp you the moment it is confirmed.",
@@ -190,18 +192,30 @@ function Dashboard() {
  *  it's still open to this (canAddBag from the server — never guessed here). */
 function AddBag({ fam, event, onAdded }: { fam: Fam; event: string; onAdded: () => void }) {
   const [open, setOpen] = useState(false);
-  const [type, setType] = useState("large");
+  const [size, setSize] = useState("large");
+  const [weight, setWeight] = useState(WEIGHTS.large[1]);
+  const [colourPick, setColourPick] = useState("");
   const [colour, setColour] = useState("");
-  const [oversize, setOversize] = useState(false);
+  const [brand, setBrand] = useState("");
+  const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   if (!fam.canAddBag) return null;
 
+  function pickSize(s: string) {
+    setSize(s);
+    if (!WEIGHTS[s].includes(weight)) setWeight(WEIGHTS[s][s === "large" ? 1 : 0]);
+  }
+
   async function save() {
     setBusy(true); setErr("");
-    const r = await fetch("/api/wedding/my", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "addBag", event, id: fam.id, type, colour, oversize }) });
+    const r = await fetch("/api/wedding/my", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "addBag", event, id: fam.id, size, weight, colourPick, colour, brand, value }),
+    });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { setColour(""); setOversize(false); setOpen(false); onAdded(); } else setErr(j.detail || "Couldn't add the bag. Please try again.");
+    if (r.ok) { setColourPick(""); setColour(""); setBrand(""); setValue(""); setOpen(false); onAdded(); }
+    else setErr(j.detail || "Couldn't add the bag. Please try again.");
     setBusy(false);
   }
 
@@ -209,14 +223,46 @@ function AddBag({ fam, event, onAdded }: { fam: Fam; event: string; onAdded: () 
   return (
     <div className="mb-addbag mb-gap">
       <p className="mb-label">Add a bag to this booking</p>
-      <div className="mb-row">
-        <select className="mb-input" value={type} onChange={(e) => setType(e.target.value)} aria-label="Bag type">
-          {BAG_TYPE_OPTIONS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-        </select>
-        <input className="mb-input" placeholder="Colour (optional)" value={colour} onChange={(e) => setColour(e.target.value)} maxLength={40} />
+
+      <p className="mb-flabel">Size</p>
+      <div className="mb-seg">
+        {SIZE_OPTIONS.map(([k, label]) => (
+          <button key={k} type="button" className={`mb-segbtn${size === k ? " on" : ""}`} onClick={() => pickSize(k)}>{label}</button>
+        ))}
       </div>
-      <label className="mb-check"><input type="checkbox" checked={oversize} onChange={(e) => setOversize(e.target.checked)} /> This bag is oversize</label>
-      <div className="mb-row">
+
+      <div className="mb-row mb-gap2">
+        <label className="mb-field">
+          <span className="mb-flabel">Weight</span>
+          <select className="mb-input" value={weight} onChange={(e) => setWeight(e.target.value)} aria-label="Weight">
+            {WEIGHTS[size].map((w) => <option key={w} value={w}>{w}</option>)}
+          </select>
+        </label>
+        <label className="mb-field">
+          <span className="mb-flabel">Colour <em>(optional)</em></span>
+          <select className="mb-input" value={colourPick} onChange={(e) => setColourPick(e.target.value)} aria-label="Colour">
+            <option value="">Choose a colour</option>
+            {COLOURS.map((c) => <option key={c} value={c}>{c}</option>)}
+            <option value={COLOUR_OTHER}>{COLOUR_OTHER}</option>
+          </select>
+        </label>
+      </div>
+      {colourPick === COLOUR_OTHER && (
+        <input className="mb-input mb-gap2" placeholder="Which colour?" value={colour} onChange={(e) => setColour(e.target.value)} maxLength={40} />
+      )}
+
+      <div className="mb-row mb-gap2">
+        <label className="mb-field">
+          <span className="mb-flabel">Brand <em>(optional)</em></span>
+          <input className="mb-input" placeholder="e.g. American Tourister" value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={60} />
+        </label>
+        <label className="mb-field">
+          <span className="mb-flabel">Declared value (Rs.) <em>(optional)</em></span>
+          <input className="mb-input" type="number" inputMode="numeric" placeholder="For insurance, if you wish" value={value} onChange={(e) => setValue(e.target.value)} />
+        </label>
+      </div>
+
+      <div className="mb-row mb-gap2">
         <button type="button" className="mb-btn" disabled={busy} onClick={() => void save()}>{busy ? "Adding…" : "Save bag"}</button>
         <button type="button" className="mb-link" onClick={() => setOpen(false)}>Cancel</button>
       </div>
@@ -379,6 +425,13 @@ const CSS = `
 .mb-stage{margin:8px 0 0;font-size:13px}
 .mb-goes{margin:4px 0 0;font-size:13px;font-weight:600;color:var(--label)}
 .mb-addbag{background:var(--paper);border:1px solid var(--line-2);border-radius:12px;padding:14px}
+.mb-flabel{margin:0 0 6px;color:var(--label);font:600 11px/1.3 var(--sans);letter-spacing:.14em;text-transform:uppercase}
+.mb-flabel em{font-style:normal;text-transform:none;letter-spacing:0;color:var(--stone)}
+.mb-field{display:flex;flex-direction:column;flex:1;min-width:160px}
+.mb-seg{display:flex;gap:8px}
+.mb-segbtn{flex:0 0 auto;border:1px solid var(--line);border-radius:10px;padding:10px 16px;background:#fff;color:var(--ink);font:500 14px/1 var(--sans);cursor:pointer}
+.mb-segbtn.on{background:var(--forest);color:var(--on-dark);border-color:var(--forest)}
+.mb-gap2{margin-top:14px}
 .mb-check{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--body)}
 .mb-msgs{border-top:1px solid var(--line-2);margin-top:22px}
 .mb-msg{background:var(--paper);border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;margin:8px 0;max-width:88%}
