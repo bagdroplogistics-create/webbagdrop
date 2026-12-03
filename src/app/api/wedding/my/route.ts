@@ -6,8 +6,10 @@ import { bookingOpen, closesText, weddingStatus } from "@/lib/weddingStatus";
 import { WEDDING_STAGES, type BagdropEvent, type Booking } from "@/lib/types";
 import { weddingTags } from "@/lib/weddingTagData";
 import { mutateBooking } from "@/lib/bookingStore";
-import { OpsError, addMessage } from "@/lib/weddingOps";
+import { OpsError, addBag, addMessage } from "@/lib/weddingOps";
 import { alertTeamOfGuestMessage } from "@/lib/weddingOpsHandler";
+import { DESK_STATUSES } from "@/lib/deskRules";
+import { isHostBilled } from "@/lib/payState";
 
 /** The wedding guest dashboard (/e/[code]/my). The guest signs in with an
  *  OTP to their mobile (the same client session /account uses); this returns
@@ -52,6 +54,7 @@ export async function GET(req: Request) {
       return {
         id: b.id,
         status: b.status,
+        canAddBag: isHostBilled(b) && DESK_STATUSES.includes(b.status),
         ...(({ label, tone, stage }) => ({ statusLabel: label, tone, stage }))(weddingStatus(b)),
         created: b.created,
         familyName: st.family?.familyName || b.family?.name || b.traveller.name,
@@ -76,19 +79,42 @@ export async function GET(req: Request) {
 }
 
 /** A guest's message about their bags or any query → the event company and Bagdrop.
- *  POST {action:"message", event, id, text, tag?} — signed-in owner of the booking only. */
+ *  POST {action:"message", event, id, text, tag?} — signed-in owner of the booking only.
+ *  POST {action:"addBag", event, id, type, colour?, oversize?} — a host-billed family
+ *  correcting their own bag count ("we have one more now"); everything else about a
+ *  saved booking still needs the team (see lib/weddingOps.ts#addBag). */
 export async function POST(req: Request) {
   const who = clientFromCookie(req.headers.get("cookie"));
   if (!who) return NextResponse.json({ error: "SIGNED_OUT" }, { status: 401 });
-  let body: { action?: string; event?: string; id?: string; text?: string; tag?: string };
+  let body: { action?: string; event?: string; id?: string; text?: string; tag?: string; type?: string; colour?: string; oversize?: boolean };
   try { body = await req.json(); } catch { return NextResponse.json({ error: "BAD_JSON" }, { status: 400 }); }
+  const sb = serviceClient();
+  if (!sb) return NextResponse.json({ error: "SUPABASE_NOT_CONFIGURED" }, { status: 503 });
+  const at = new Date().toISOString();
+
+  if (body.action === "addBag") {
+    const type = String(body.type ?? "").trim();
+    const colour = String(body.colour ?? "");
+    const oversize = body.oversize === true;
+    let refused: unknown = null;
+    const saved = await mutateBooking(sb, String(body.id ?? ""), (fresh) => {
+      try {
+        if (fresh.eventCode !== body.event || !ownsBooking(who, fresh)) throw new OpsError("NOT_FOUND");
+        return addBag(fresh, { type, colour, oversize }, at);
+      } catch (e) { refused = e; return null; }
+    });
+    if (refused instanceof OpsError) {
+      const status = refused.code === "NOT_FOUND" ? 404 : refused.code === "BAD_TYPE" ? 400 : refused.code === "NOT_HOSTED" ? 403 : refused.code === "TOO_FAST" ? 429 : 409;
+      return NextResponse.json({ error: refused.code, detail: refused.detail }, { status });
+    }
+    if (!saved) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+    return NextResponse.json({ ok: true });
+  }
+
   if (body.action !== "message") return NextResponse.json({ error: "BAD_ACTION" }, { status: 400 });
   const text = String(body.text ?? "").trim();
   if (!text) return NextResponse.json({ error: "EMPTY_MESSAGE" }, { status: 400 });
-  const sb = serviceClient();
-  if (!sb) return NextResponse.json({ error: "SUPABASE_NOT_CONFIGURED" }, { status: 503 });
 
-  const at = new Date().toISOString();
   let refused: unknown = null;
   const saved = await mutateBooking(sb, String(body.id ?? ""), (fresh) => {
     try {

@@ -24,7 +24,14 @@ type Fam = {
   members: { name: string; room: string }[];
   bags: Bag[];
   messages: Msg[];
+  canAddBag?: boolean;
 };
+
+const BAG_TYPE_OPTIONS: [string, string][] = [
+  ["small", "Small bag"], ["medium", "Medium suitcase"], ["large", "Large bag"],
+  ["cabin", "Cabin bag"], ["garment", "Garment bag"], ["trunk", "Trunk / duffel"],
+  ["gift", "Gift / hamper box"], ["decor", "Décor crate"],
+];
 
 const NOTE: Record<string, string> = {
   waiting: "Request received. Bagdrop is reviewing it and will WhatsApp you the moment it is confirmed.",
@@ -159,6 +166,7 @@ function Dashboard() {
                 })}
               </div>
 
+              <AddBag fam={f} event={ev.id} onAdded={() => void load()} />
               <Messages fam={f} event={ev.id} onSent={() => void load()} />
             </section>
           ))}
@@ -173,6 +181,48 @@ function Dashboard() {
         </>
       )}
     </Shell>
+  );
+}
+
+/** "We have one more bag now" — the one correction a host-billed family can
+ *  make to an already-saved booking themselves; a new bag record is added
+ *  under this same booking id and the simple bag count moves with it
+ *  (src/lib/weddingOps.ts#addBag). Only shown once the booking tells us
+ *  it's still open to this (canAddBag from the server — never guessed here). */
+function AddBag({ fam, event, onAdded }: { fam: Fam; event: string; onAdded: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [type, setType] = useState("large");
+  const [colour, setColour] = useState("");
+  const [oversize, setOversize] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  if (!fam.canAddBag) return null;
+
+  async function save() {
+    setBusy(true); setErr("");
+    const r = await fetch("/api/wedding/my", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "addBag", event, id: fam.id, type, colour, oversize }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { setColour(""); setOversize(false); setOpen(false); onAdded(); } else setErr(j.detail || "Couldn't add the bag. Please try again.");
+    setBusy(false);
+  }
+
+  if (!open) return <button type="button" className="mb-btn mb-ghost mb-sm mb-gap" onClick={() => setOpen(true)}>+ Add a bag</button>;
+  return (
+    <div className="mb-addbag mb-gap">
+      <p className="mb-label">Add a bag to this booking</p>
+      <div className="mb-row">
+        <select className="mb-input" value={type} onChange={(e) => setType(e.target.value)} aria-label="Bag type">
+          {BAG_TYPE_OPTIONS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+        </select>
+        <input className="mb-input" placeholder="Colour (optional)" value={colour} onChange={(e) => setColour(e.target.value)} maxLength={40} />
+      </div>
+      <label className="mb-check"><input type="checkbox" checked={oversize} onChange={(e) => setOversize(e.target.checked)} /> This bag is oversize</label>
+      <div className="mb-row">
+        <button type="button" className="mb-btn" disabled={busy} onClick={() => void save()}>{busy ? "Adding…" : "Save bag"}</button>
+        <button type="button" className="mb-link" onClick={() => setOpen(false)}>Cancel</button>
+      </div>
+      {err && <p className="mb-errtext">{err}</p>}
+    </div>
   );
 }
 
@@ -329,6 +379,8 @@ const CSS = `
 .mb-track{display:grid;gap:3px;margin-top:14px}.mb-track span{height:5px;border-radius:3px;background:var(--line)}.mb-track span.on{background:var(--forest)}
 .mb-stage{margin:8px 0 0;font-size:13px}
 .mb-goes{margin:4px 0 0;font-size:13px;font-weight:600;color:var(--label)}
+.mb-addbag{background:var(--paper);border:1px solid var(--line-2);border-radius:12px;padding:14px}
+.mb-check{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--body)}
 .mb-msgs{border-top:1px solid var(--line-2);margin-top:22px}
 .mb-msg{background:var(--paper);border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;margin:8px 0;max-width:88%}
 .mb-msg p{margin:0}.mb-msg.mb-me{margin-left:auto;background:#EEF2E8;border-color:#D6E0CB}
