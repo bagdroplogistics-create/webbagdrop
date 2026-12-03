@@ -80,27 +80,31 @@ export async function GET(req: Request) {
 
 /** A guest's message about their bags or any query → the event company and Bagdrop.
  *  POST {action:"message", event, id, text, tag?} — signed-in owner of the booking only.
- *  POST {action:"addBag", event, id, type, colour?, oversize?} — a host-billed family
- *  correcting their own bag count ("we have one more now"); everything else about a
+ *  POST {action:"addBag", event, id, size, weight, colourPick?, colour?, brand?, value?} —
+ *  a host-billed family correcting their own bag count ("we have one more now"), using
+ *  the exact same fields the booking wizard itself asks for; everything else about a
  *  saved booking still needs the team (see lib/weddingOps.ts#addBag). */
 export async function POST(req: Request) {
   const who = clientFromCookie(req.headers.get("cookie"));
   if (!who) return NextResponse.json({ error: "SIGNED_OUT" }, { status: 401 });
-  let body: { action?: string; event?: string; id?: string; text?: string; tag?: string; type?: string; colour?: string; oversize?: boolean };
+  let body: { action?: string; event?: string; id?: string; text?: string; tag?: string; size?: string; weight?: string; colourPick?: string; colour?: string; brand?: string; value?: string };
   try { body = await req.json(); } catch { return NextResponse.json({ error: "BAD_JSON" }, { status: 400 }); }
   const sb = serviceClient();
   if (!sb) return NextResponse.json({ error: "SUPABASE_NOT_CONFIGURED" }, { status: 503 });
   const at = new Date().toISOString();
 
   if (body.action === "addBag") {
-    const type = String(body.type ?? "").trim();
+    const size = String(body.size ?? "").trim();
+    const weight = String(body.weight ?? "").trim();
+    const colourPick = String(body.colourPick ?? "").trim();
     const colour = String(body.colour ?? "");
-    const oversize = body.oversize === true;
+    const brand = String(body.brand ?? "");
+    const value = String(body.value ?? "");
     let refused: unknown = null;
     const saved = await mutateBooking(sb, String(body.id ?? ""), (fresh) => {
       try {
         if (fresh.eventCode !== body.event || !ownsBooking(who, fresh)) throw new OpsError("NOT_FOUND");
-        return addBag(fresh, { type, colour, oversize }, at);
+        return addBag(fresh, { size, weight, colourPick, colour, brand, value }, at);
       } catch (e) { refused = e; return null; }
     });
     if (refused instanceof OpsError) {
