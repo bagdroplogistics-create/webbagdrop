@@ -16,6 +16,7 @@
  *   - every change is listed in the event log, "Bags 2 → 3" */
 import { cityByName, inr, isChartPriced, quote } from "./pricing";
 import { deskLock } from "./deskRules";
+import { isHostBilled } from "./payState";
 import { cleanEmail, cleanMobile } from "./otp";
 import { SERVICES, istToday } from "./services";
 import { quotePayload, sign } from "./sign";
@@ -43,7 +44,7 @@ const fail = (error: string, detail: string): EditResult => ({ ok: false, error,
 
 /** Apply staff changes to a booking. Pure: no database, no messages. */
 export function applyInquiryChanges(doc: Booking, c: InquiryChanges, masters: Masters, now = new Date()): EditResult {
-  const lock = deskLock(doc);
+  const lock = deskLock(doc, Object.keys(c));
   if (lock) return fail("LOCKED", lock);
 
   const next: Booking = { ...doc, traveller: { ...doc.traveller }, admin: { ...doc.admin } };
@@ -164,7 +165,11 @@ export function applyInquiryChanges(doc: Booking, c: InquiryChanges, masters: Ma
   /* the chart prices by lane, bags and oversize only (pricing.ts quote()) —
    * a date or service change alone never moves a team-set price */
   let priceChanged = false, repriced = false;
-  if (signedMoved) {
+  if (signedMoved && isHostBilled(doc)) {
+    /* hosted (host-billed) families are never priced or shown a ₹ figure —
+     * keep the piece count ops metrics read in sync, nothing else */
+    next.billed = next.bags + next.oversize;
+  } else if (signedMoved) {
     repriced = true;
     const q = quote({ fromName: next.from, toName: next.to, bags: next.bags, oversize: next.oversize, mode: next.mode, date: next.date }, masters);
     const wasTotal = doc.quote.breakdown?.ror ? null : doc.quote.total;

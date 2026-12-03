@@ -232,10 +232,18 @@ export default function QuotesAndPayments({ openId }: { openId?: string }) {
 
   const booking = editing.kind === "booking" ? all.find((b) => b.id === editing.id) ?? null : null;
   const estimateDoc = booking?.docs?.filter((d) => d.type === "PI").slice(-1)[0] ?? null;
+  const hosted = !!booking && isHostBilled(booking);
   /* a paid booking that hasn't moved yet may still be changed: the chart
    * re-prices it and the difference becomes a top-up or a credit note */
   const amendable = !!booking && isPaid(booking) && ["accepted", "assigned"].includes(booking.status);
-  const lock = booking ? (amendable ? null : deskLock(booking)) : null;
+  /* a hosted family has no price to protect, so a bags-only correction
+   * (the one detail that routinely changes after the fact) stays open
+   * here; touching anything else still points staff at the Shipments
+   * inbox — deskLock enforces that server-side on save, whatever the
+   * fieldset below allows on screen. */
+  const bagsEditable = !!booking && hosted && !deskLock(booking, ["bags"]);
+  const lock = booking ? (amendable ? null : (bagsEditable ? null : deskLock(booking))) : null;
+  const diff = editing.kind === "booking" ? diffOf(editing.base, d) : { changes: {}, labels: [] as string[] };
   const [amendReason, setAmendReason] = useState("");
   const [amended, setAmended] = useState<{ delta: number; creditNote: string | null; changed: string[] } | null>(null);
   async function amend() {
@@ -285,7 +293,6 @@ export default function QuotesAndPayments({ openId }: { openId?: string }) {
   const plan = useMemo(() => computeTravelPlan(d.mode, d.uc === "a2d", d.date, d.flightTime), [d.mode, d.uc, d.date, d.flightTime]);
   usePlanAutofill(plan, d, setD);
 
-  const diff = editing.kind === "booking" ? diffOf(editing.base, d) : { changes: {}, labels: [] as string[] };
   const team = Math.round(Number(teamPrice) || 0);
   const priceInputsMoved = diff.labels.some((l) => ["Pickup city", "Delivery city", "Bags", "Oversize"].includes(l));
   /* the price Accept charges: the team price; else the booking's own price while
@@ -298,7 +305,6 @@ export default function QuotesAndPayments({ openId }: { openId?: string }) {
    * already ignores any price for "approve"). "Send revised price" has no
    * such guard server-side, so disable it in the UI and block it at the
    * API too — nothing with a ₹ amount should ever reach a hosted family. */
-  const hosted = !!booking && isHostBilled(booking);
 
   async function call(url: string, method: "POST" | "PATCH", body: unknown) {
     setBusy(true); setErr(null); setDone("");
@@ -507,18 +513,17 @@ export default function QuotesAndPayments({ openId }: { openId?: string }) {
                 {amended && <p className="mt-2 text-xs">{amended.delta > 0 ? `Top-up of ${inr(amended.delta)} is due.` : amended.delta < 0 ? `Credit note ${amended.creditNote} for ${inr(-amended.delta)} issued.` : "Price unchanged."} {amended.changed.join("; ")}</p>}
               </div>
             )}
-            {isBooking && booking && !lock && !amendable && (
+            {isBooking && booking && !lock && !amendable && !hosted && (
               <>
                 {diff.labels.length > 0 && <p className="mb-2 text-xs text-muted">Changed on screen: <b className="text-ink">{diff.labels.join(", ")}</b></p>}
                 <Field label="Message to the customer (needed to ask, hold or reject; optional otherwise)">
                   <Input value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Pickup window confirmed for 10 am to 12 noon" />
                 </Field>
-                {hosted && <p className="mb-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">Billed to the hosts, not this family — Accept confirms with no price shown, and Send revised price is disabled.</p>}
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button disabled={!hosted && (acceptPrice == null || acceptPrice <= 0)} onClick={() => void decide("approve")}>
-                    {hosted ? "Confirm · billed to hosts, no price sent" : acceptPrice ? `Accept at ${inr(acceptPrice)} and send payment link` : "Accept and send payment link"}
+                  <Button disabled={acceptPrice == null || acceptPrice <= 0} onClick={() => void decide("approve")}>
+                    {acceptPrice ? `Accept at ${inr(acceptPrice)} and send payment link` : "Accept and send payment link"}
                   </Button>
-                  <Button variant="outline" disabled={hosted || !(team > 0 || (chartTotal ?? 0) > 0)} onClick={() => void decide("revise")}>
+                  <Button variant="outline" disabled={!(team > 0 || (chartTotal ?? 0) > 0)} onClick={() => void decide("revise")}>
                     Send revised price{team > 0 ? ` ${inr(team)}` : chartTotal ? ` ${inr(chartTotal)}` : ""}
                   </Button>
                   <Button variant="outline" disabled={needsMsg} onClick={() => void decide("info")}>Ask the customer</Button>
@@ -527,6 +532,17 @@ export default function QuotesAndPayments({ openId }: { openId?: string }) {
                   <Button variant="ghost" disabled={!diff.labels.length} onClick={() => void saveOnly()}>Save changes only</Button>
                 </div>
                 <p className="mt-2 text-xs text-muted">Accept and Send revised price message the customer with the price. Save changes only never messages the customer and never changes the price.</p>
+              </>
+            )}
+            {/* a hosted family: the host pays, the decision (confirm / bond / pickup)
+             * is made from the Shipments inbox, never here — this screen only ever
+             * lets staff correct the bag count the Shipments team doesn't cover,
+             * nothing priced and nothing sent to the guest */}
+            {isBooking && booking && bagsEditable && !amendable && (
+              <>
+                {diff.labels.length > 0 && <p className="mb-2 text-xs text-muted">Changed on screen: <b className="text-ink">{diff.labels.join(", ")}</b></p>}
+                <p className="mb-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">Billed to the hosts — only the bag count can be corrected here. Everything else (confirming, the bond, pickup) is handled from the Shipments inbox.</p>
+                <Button variant="ghost" disabled={!diff.labels.length || busy} onClick={() => void saveOnly()}>Save bag count</Button>
               </>
             )}
             {!isBooking && (
