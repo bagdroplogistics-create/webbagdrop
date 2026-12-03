@@ -7,6 +7,8 @@ import type { Booking, WeddingMessage, WeddingReturn } from "./types";
 import { RETURN_DONE, statusForStage } from "./weddingStatus";
 import { WEDDING_STAGES } from "./types";
 import { weddingTags } from "./weddingTagData";
+import { DESK_STATUSES } from "./deskRules";
+import { isHostBilled } from "./payState";
 
 type Member = { id: string; name?: string; phone?: string; room?: string };
 type Bag = { id: string; owner?: string; room?: string; ret?: boolean; type?: string; colour?: string };
@@ -51,6 +53,40 @@ export function setBagRoom(b: Booking, bagId: string, room: string, by: string, 
   const bags = (st.bags ?? []).map((x) => (x.id === bagId ? { ...x, room: r || undefined } : x));
   const tag = `${b.wedding!.bookingId}-${bag.owner}-${bag.id}`;
   return withState(b, { ...st, bags }, at, r ? `Bag ${tag} goes to room ${r}` : `Bag ${tag} follows its owner's room again`, by);
+}
+
+const BAG_TYPES = new Set(["small", "medium", "large", "cabin", "garment", "trunk", "gift", "decor"]);
+
+/** A guest adds one bag to their OWN already-saved wedding-desk booking —
+ *  the one thing they're allowed to change themselves ("we have one more
+ *  bag now"); everything else about a saved booking still needs the team.
+ *  Mirrors the quote desk's staff-side bags-only exception for host-billed
+ *  bookings (deskRules.ts) but for this richer model: the new bag gets its
+ *  own id/owner/type/colour record (same shape the wizard writes) AND the
+ *  simple b.bags/b.oversize count is bumped in the same write, so ops
+ *  tooling and the Move Pass never see the two drift apart. */
+export function addBag(b: Booking, input: { type: string; colour: string; oversize: boolean }, at: string): Booking {
+  if (!b.wedding) throw new OpsError("NOT_A_WEDDING_BOOKING");
+  if (!isHostBilled(b)) throw new OpsError("NOT_HOSTED", "This family's bags aren't billed to the hosts — message the team to add a bag.");
+  if (!DESK_STATUSES.includes(b.status)) throw new OpsError("LOCKED", `This booking is ${b.status.replace("_", " ")} — message the team to add a bag.`);
+  if (!BAG_TYPES.has(input.type)) throw new OpsError("BAD_TYPE", "Choose a bag type.");
+  const last = [...b.events].reverse().find((e) => e.by === "customer" && e.text.startsWith("Bag "));
+  if (last && Date.parse(at) - Date.parse(last.at) < 5000) throw new OpsError("TOO_FAST", "Please wait a moment before adding another bag.");
+  const st = deskStateOf(b) as State & { seq?: { g?: number; p?: number; b?: number } };
+  const lead = (st.members ?? [])[0];
+  const seq = (st.seq?.b ?? (st.bags ?? []).length) + 1;
+  const bagId = "B" + String(seq).padStart(2, "0");
+  const colour = input.colour.trim().slice(0, 40);
+  const bags: Bag[] = [...(st.bags ?? []), { id: bagId, type: input.type, owner: lead?.id ?? "G01", colour, ret: false }];
+  const bumped: Booking = input.oversize ? { ...b, oversize: b.oversize + 1 } : { ...b, bags: b.bags + 1 };
+  const flag = b.lr || (b.y2kBond && b.y2kBond.status !== "pending")
+    ? " — the bond/LR/trip is already arranged for this family; recheck capacity before pickup"
+    : "";
+  return {
+    ...bumped,
+    wedding: { ...b.wedding!, state: { ...st, bags, seq: { g: 1, p: 1, ...st.seq, b: seq } }, updatedAt: at },
+    events: [...bumped.events, { at, by: "customer", text: `Bag ${bagId} (${input.type}${colour ? ` · ${colour}` : ""}) added by the guest via their dashboard — now ${bags.length} bag(s)${flag}` }],
+  };
 }
 
 /** Scan-and-accept a return bag at the hotel. Only bags booked for the trip home. */
