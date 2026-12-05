@@ -71,7 +71,7 @@ export interface GatewayLink { id: string; url: string; amount: number; kind: "f
 export const gatewayLinkOf = (b: Booking): GatewayLink | undefined => (b.admin as { rzpLink?: GatewayLink }).rzpLink;
 
 export async function createPaymentLink(o: {
-  amountInr: number; referenceId: string; description: string; callbackUrl: string; expireBy: number;
+  amountInr: number; referenceId: string; description: string; callbackUrl?: string; expireBy: number;
   customer: { name: string; contact?: string; email?: string }; notes: Record<string, string>;
 }): Promise<{ id: string; url: string }> {
   const r = await fetch("https://api.razorpay.com/v1/payment_links", {
@@ -83,7 +83,7 @@ export async function createPaymentLink(o: {
       customer: { name: o.customer.name, ...(o.customer.contact ? { contact: o.customer.contact } : {}), ...(o.customer.email ? { email: o.customer.email } : {}) },
       /* Bagdrop sends its own WhatsApp + email (with the link); Razorpay stays quiet */
       notify: { sms: false, email: false }, reminder_enable: false,
-      notes: o.notes, callback_url: o.callbackUrl, callback_method: "get",
+      notes: o.notes, ...(o.callbackUrl ? { callback_url: o.callbackUrl, callback_method: "get" } : {}),
     }),
   });
   if (!r.ok) throw new RazorpayError(r.status, `RAZORPAY_${r.status}:${(await r.text()).slice(0, 200)}`);
