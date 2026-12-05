@@ -265,6 +265,15 @@ export const TEMPLATES: Record<string, T> = {
       : `Hi ${d.name}, good news — your Bagdrop booking ${d.ref} (${d.lane}) is APPROVED. Amount payable: ${d.amount} (GST 5% included).\nPay by UPI to ${d.upi}${d.bank ? ` or bank transfer to ${d.bank}` : ""}, then upload your payment screenshot in your dashboard: ${d.dashboard}\nPayment page with QR: ${d.link}`,
     subject: (d) => `Approved · pay ${d.amount} to confirm ${d.ref}`,
   },
+  /* a bagdrop.co lead/booking (production — see src/lib/supabaseProd.ts)
+   * whose quote the team accepted there, paid by Razorpay payment link.
+   * No `dashboard`/`upi`/`bank` fallback like booking_approved above: this
+   * customer has no bagdrop-new account, and the link is the only way to
+   * pay (bagdrop-web's own payment desk is manual UPI/bank entry only). */
+  production_payment_link: {
+    wa: (d) => `Hi ${d.name}, your Bagdrop quote ${d.ref} (${d.lane}) is confirmed. Amount payable: ${d.amount} (GST 5% included).\nPay securely here — UPI, card or netbanking, confirmed instantly: ${d.paylink}`,
+    subject: (d) => `Pay ${d.amount} to confirm ${d.ref}`,
+  },
   /* wedding desk messages: a reply to the guest, and a guest's message to the event company */
   wedding_reply: {
     wa: (d) => `Hi ${d.name}, ${d.from} replied about your bags (${d.ref}):\n"${d.text}"\nSee your bags and reply here: ${d.link}`,

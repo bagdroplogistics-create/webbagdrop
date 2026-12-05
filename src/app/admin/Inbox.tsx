@@ -90,6 +90,41 @@ function leadRow(l: ProductionLead): Row {
   };
 }
 
+/** Production booking statuses (bagdrop-web's own vocabulary — see
+ *  PROD_BOOKING_TONE above) where a quote is accepted and payment is still
+ *  outstanding — mirrors AWAITING_PAYMENT in the payment-link route. */
+const PROD_AWAITING_PAYMENT = ["accepted", "quote_sent", "payment_pending"];
+
+/** A production lead's booking, awaiting payment: one click creates a real
+ * Razorpay payment link (src/lib/razorpay.ts, reusing this app's own native
+ * credentials) and sends it straight to the customer over WhatsApp/email
+ * (src/lib/automation.ts's notify() outbox) — see src/app/api/admin/
+ * production-leads/[id]/payment-link/route.ts. Nothing here marks the
+ * booking paid; staff still reconcile the payment in bagdrop-web once the
+ * customer pays, exactly as today. */
+function ProdPayLinkButton({ leadId }: { leadId: string }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  async function go() {
+    setBusy(true); setMsg(null);
+    try {
+      const r = await fetch(`/api/admin/production-leads/${leadId}/payment-link`, { method: "POST" });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j?.detail ?? j?.error ?? `HTTP_${r.status}`);
+      setSent(true);
+      setMsg(`Sent to the customer — ${j.url}`);
+    } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
+    setBusy(false);
+  }
+  return (
+    <>
+      <Button size="sm" disabled={busy || sent} onClick={() => void go()}>{sent ? "Link sent" : busy ? "Sending…" : "Send Razorpay payment link"}</Button>
+      {msg && <span className="w-full text-xs text-muted">{msg}</span>}
+    </>
+  );
+}
+
 /* ---------- payment details for an approved, unpaid booking ----------
  * Prefers a Razorpay payment link (paid in one tap, confirmed automatically);
  * falls back to the UPI / bank text when the gateway isn't configured. */
@@ -346,6 +381,7 @@ export default function Inbox({ search = "", openId, onOpenQuote, onOpenOps, onO
                   return (
                     <>
                       <span className="self-center text-xs text-muted">Moves are recorded in Operations with their proof, not marked from here.</span>
+                      {PROD_AWAITING_PAYMENT.includes(bStatus) && <ProdPayLinkButton leadId={lead.id} />}
                       {EARLY_BOOKING.includes(bStatus) && <Button size="sm" variant="outline" disabled={prodBusy} onClick={() => void prodAct("booking", bId, "cancelled")}>Cancel</Button>}
                     </>
                   );
