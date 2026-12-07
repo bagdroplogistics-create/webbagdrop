@@ -25,7 +25,7 @@ if (url && key) sb = createClient(url, key);
 
 export const backend: "supabase" | "local" = sb ? "supabase" : "local";
 
-const POLL_MS = 5000;
+const POLL_MS = 15000;
 
 function lsMap<T>(col: string): Record<string, T> {
   try { return JSON.parse(localStorage.getItem("bagdrop:" + col) ?? "{}"); } catch { return {}; }

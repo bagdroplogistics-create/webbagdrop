@@ -3,7 +3,7 @@ import type { BagdropEvent } from "./types";
 import { backend } from "./db";
 import type { WeddingEvent } from "./types";
 
-const POLL_MS = 6000;
+const POLL_MS = 15000;
 
 async function unwrap<T>(r: Response, key: string): Promise<T> {
   const j = await r.json();

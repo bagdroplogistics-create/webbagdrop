@@ -10,7 +10,7 @@ import { backend, nowIso } from "./db";
 import type { Booking } from "./types";
 
 const LS = "bagdrop:bookings";
-const POLL_MS = 5000;
+const POLL_MS = 30000;
 
 function lsRead(): Record<string, Booking> {
   try { return JSON.parse(localStorage.getItem(LS) ?? "{}"); } catch { return {}; }
