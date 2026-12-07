@@ -2,7 +2,7 @@
 /** Admin-side CRM data access — same polling pattern as adminApi.ts/tripsApi.ts. */
 import type { CrmActivity, Inquiry } from "./types";
 
-const POLL_MS = 6000;
+const POLL_MS = 30000;
 
 async function unwrap<T>(r: Response, key: string): Promise<T> {
   const j = await r.json();
