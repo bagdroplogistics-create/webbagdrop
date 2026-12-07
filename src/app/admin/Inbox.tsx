@@ -125,6 +125,33 @@ function ProdPayLinkButton({ leadId }: { leadId: string }) {
   );
 }
 
+/** Undo an accidental Cancel on a production booking — see
+ * src/app/api/admin/production-leads/[id]/restore/route.ts. Reverts the
+ * booking to its status just before Cancel (read back from bagdrop-web's
+ * own status_history), without re-notifying the customer. Only ever shown
+ * once the booking's status is "cancelled" (see the drawer logic below). */
+function ProdRestoreButton({ leadId, onRestored }: { leadId: string; onRestored: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  async function go() {
+    setBusy(true); setMsg(null);
+    try {
+      const r = await fetch(`/api/admin/production-leads/${leadId}/restore`, { method: "POST" });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j?.detail ?? j?.error ?? `HTTP_${r.status}`);
+      setMsg(`Restored to "${j.restoredTo}".`);
+      onRestored();
+    } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
+    setBusy(false);
+  }
+  return (
+    <>
+      <Button size="sm" variant="outline" disabled={busy} onClick={() => void go()}>{busy ? "Restoring…" : "Restore"}</Button>
+      {msg && <span className="w-full text-xs text-muted">{msg}</span>}
+    </>
+  );
+}
+
 /* ---------- payment details for an approved, unpaid booking ----------
  * Prefers a Razorpay payment link (paid in one tap, confirmed automatically);
  * falls back to the UPI / bank text when the gateway isn't configured. */
@@ -388,6 +415,9 @@ export default function Inbox({ search = "", openId, onOpenQuote, onOpenOps, onO
                 }
                 if (bStatus === "delivered") {
                   return <Button size="sm" disabled={prodBusy} onClick={() => void prodAct("booking", bId, "completed")}>Mark completed</Button>;
+                }
+                if (bStatus === "cancelled") {
+                  return <ProdRestoreButton leadId={lead.id} onRestored={() => void refetchLeads()} />;
                 }
                 return null;
               })()}
