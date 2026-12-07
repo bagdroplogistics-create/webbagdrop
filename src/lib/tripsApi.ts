@@ -2,7 +2,7 @@
 /** Admin-side trips data access — same polling pattern as adminApi.ts. */
 import type { Trip } from "./types";
 
-const POLL_MS = 5000;
+const POLL_MS = 30000;
 
 export async function listTrips(): Promise<Trip[]> {
   const r = await fetch("/api/admin/trips");
