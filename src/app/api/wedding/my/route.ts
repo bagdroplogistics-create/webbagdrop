@@ -123,7 +123,7 @@ export async function POST(req: Request) {
     const saved = await mutateBooking(sb, String(body.id ?? ""), (fresh) => {
       try {
         if (fresh.eventCode !== body.event || !ownsBooking(who, fresh)) throw new OpsError("NOT_FOUND");
-        return removeBag(fresh, bagId, at);
+        return removeBag(fresh, bagId, "customer", at);
       } catch (e) { refused = e; return null; }
     });
     if (refused instanceof OpsError) {
