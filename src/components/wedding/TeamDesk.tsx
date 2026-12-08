@@ -109,9 +109,17 @@ function Thread({ fam, api, onChanged }: { fam: TeamFamily; api: TeamApi; onChan
 }
 
 /* ---------------- Rooms ---------------- */
+function pickupListText(fams: TeamFamily[]): string {
+  const lines = fams
+    .filter((f) => f.pickups.length > 0)
+    .map((f) => `${f.family}${f.mobile ? ` (+${f.mobile})` : ""} — ${f.pickups.map((p) => `${p.label}: ${p.date || "date not set"}${p.slot ? `, ${p.slot}` : ""}`).join(" | ")}`);
+  return lines.length ? `Pickup list — ${lines.length} famil${lines.length === 1 ? "y" : "ies"}\n\n${lines.join("\n")}` : "No pickups on file yet.";
+}
+
 function RoomsTab({ fams, eventId, api, onChanged }: { fams: TeamFamily[]; eventId: string; api: TeamApi; onChanged: () => void }) {
   const [q, setQ] = useState("");
   const [err, setErr] = useState("");
+  const [copied, setCopied] = useState(false);
   const needle = q.trim().toLowerCase();
   const shown = needle ? fams.filter((f) => [f.family, f.id, f.lead, f.mobile, ...f.members.map((m) => m.name), ...f.bags.map((b) => b.tag)].some((s) => s.toLowerCase().includes(needle))) : fams;
   async function save(body: Record<string, unknown>) {
@@ -125,7 +133,12 @@ function RoomsTab({ fams, eventId, api, onChanged }: { fams: TeamFamily[]; event
       <Card>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-display text-sm font-bold">Rooms by guest</h3>
-          <Input className="max-w-xs !py-1.5 text-xs" placeholder="Search family, guest, mobile or tag" value={q} onChange={(e) => setQ(e.target.value)} />
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" onClick={() => void navigator.clipboard?.writeText(pickupListText(fams)).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800); })}>
+              {copied ? "Copied" : "Copy pickup list"}
+            </Button>
+            <Input className="max-w-xs !py-1.5 text-xs" placeholder="Search family, guest, mobile or tag" value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
         </div>
         {err && <p className="mb-2 text-xs text-red-700">{err}</p>}
         <p className="mb-3 text-xs text-muted">Type a room and press Enter or leave the box. Every bag of that guest follows the room, unless a bag has its own room below.</p>
@@ -133,6 +146,16 @@ function RoomsTab({ fams, eventId, api, onChanged }: { fams: TeamFamily[]; event
           {shown.map((f) => (
             <div key={f.id} className="rounded-xl border border-line p-3">
               <p className="mb-2 flex flex-wrap items-center gap-2 text-xs"><b className="text-[13px]">{f.family}</b><span className="font-mono text-faint">{f.id}</span>{f.side && <span className="text-muted">{f.side}</span>}<Badge tone={f.tone as "ok"}>{f.statusLabel}</Badge></p>
+              {f.pickups.length > 0 && (
+                <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+                  {f.pickups.map((p) => (
+                    <span key={p.id} className="flex items-center gap-1.5 rounded-lg bg-paper px-2 py-1">
+                      <span className="text-muted">{p.label}</span>
+                      <PickupBox value={p.date} onSave={(date) => save({ action: "setPickupDate", id: f.id, pickupId: p.id, date, slot: p.slot })} />
+                    </span>
+                  ))}
+                </div>
+              )}
               <table className="w-full text-xs">
                 <thead><tr className="text-left text-[10px] uppercase tracking-wider text-faint"><th className="py-1 pr-2">Guest</th><th className="pr-2">Leaves</th><th className="pr-2">Room</th><th>Bags</th></tr></thead>
                 <tbody>
@@ -183,6 +206,19 @@ function RoomBox({ value, onSave, small, placeholder = "Room" }: { value: string
     setBusy(true); await onSave(v.trim()); setBusy(false);
   }
   return <Input className={`${small ? "!w-24" : "!w-28"} !py-1 !text-xs`} placeholder={placeholder} value={v} disabled={busy} maxLength={20}
+    onChange={(e) => setV(e.target.value)} onBlur={() => void commit()} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />;
+}
+
+function PickupBox({ value, onSave }: { value: string; onSave: (date: string) => Promise<void> | void }) {
+  const [v, setV] = useState(value);
+  const [busy, setBusy] = useState(false);
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) { setSeen(value); setV(value); } // a reload brought a newer date
+  async function commit() {
+    if (v.trim() === value) return;
+    setBusy(true); await onSave(v.trim()); setBusy(false);
+  }
+  return <Input className="!w-28 !py-1 !text-xs" placeholder="date" value={v} disabled={busy} maxLength={20}
     onChange={(e) => setV(e.target.value)} onBlur={() => void commit()} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />;
 }
 

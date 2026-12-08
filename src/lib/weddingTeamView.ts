@@ -11,17 +11,18 @@ export interface TeamBag {
   flags: string[]; pickup: string; ret: string; returning: boolean; room: string;
   stage: string; returned: WeddingReturn | null; printed: boolean; reprint: boolean;
 }
+export interface TeamPickup { id: string; label: string; date: string; slot: string }
 export interface TeamFamily {
   id: string; eventCode: string; status: string; statusLabel: string; tone: string; stage: string; created: string;
   family: string; side: string; lead: string; mobile: string;
-  pickups: string[]; members: { id: string; name: string; room: string; leaves: string }[];
+  pickups: TeamPickup[]; members: { id: string; name: string; room: string; leaves: string }[];
   bags: TeamBag[]; messages: WeddingMessage[]; unread: boolean;
 }
 
 type St = {
   family?: { familyName?: string; side?: string };
   members?: { id: string; name?: string; room?: string; depDate?: string }[];
-  pickups?: { label?: string; city?: string; date?: string; slot?: string }[];
+  pickups?: { id?: string; label?: string; city?: string; date?: string; slot?: string }[];
   bags?: { id: string; owner?: string; room?: string }[];
 };
 
@@ -35,7 +36,10 @@ export function teamView(b: Booking): TeamFamily {
     family: st.family?.familyName || b.family?.name || b.traveller.name,
     side: st.family?.side === "groom" ? "Groom's side" : st.family?.side === "bride" ? "Bride's side" : "",
     lead: b.traveller.name, mobile: b.traveller.mobile,
-    pickups: (st.pickups ?? []).map((p) => [p.label, p.city, p.date, p.slot].filter(Boolean).join(" · ")),
+    pickups: (st.pickups ?? []).map((p, i) => ({
+      id: p.id ?? `P${i + 1}`, label: [p.label, p.city].filter(Boolean).join(" · ") || `Pickup ${i + 1}`,
+      date: p.date ?? "", slot: p.slot ?? "",
+    })),
     members: (st.members ?? []).map((m) => ({ id: m.id, name: m.name || m.id, room: m.room ?? "", leaves: m.depDate ?? "" })),
     bags: weddingTags(b).map((t) => {
       const bag = (st.bags ?? []).find((x) => `${code}-${x.owner}-${x.id}` === t.tag);

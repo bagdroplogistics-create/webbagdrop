@@ -11,7 +11,7 @@ import { DESK_STATUSES } from "./deskRules";
 import { isHostBilled } from "./payState";
 
 type Member = { id: string; name?: string; phone?: string; room?: string };
-type Pickup = { id: string; members?: string[] };
+type Pickup = { id: string; members?: string[]; label?: string; city?: string; date?: string; slot?: string };
 type Bag = {
   id: string; owner?: string; room?: string; ret?: boolean; type?: string; colour?: string;
   colourPick?: string; mark?: string; weight?: string; value?: string; pickup?: string;
@@ -58,6 +58,29 @@ export function setBagRoom(b: Booking, bagId: string, room: string, by: string, 
   const bags = (st.bags ?? []).map((x) => (x.id === bagId ? { ...x, room: r || undefined } : x));
   const tag = `${b.wedding!.bookingId}-${bag.owner}-${bag.id}`;
   return withState(b, { ...st, bags }, at, r ? `Bag ${tag} goes to room ${r}` : `Bag ${tag} follows its owner's room again`, by);
+}
+
+/** Moves a family's pickup to a different day/time — a staff-only override
+ *  (there's no guest-facing equivalent; the wizard itself only sets this
+ *  once, at booking time). Free text like the wizard's own PICK_DATES/SLOTS,
+ *  not validated against that fixed list: the desk sometimes needs a day the
+ *  wizard no longer offers (e.g. capacity reopened for one family), and this
+ *  is the staff override for exactly that case. */
+export function setPickupDate(b: Booking, pickupId: string, date: string, slot: string, by: string, at: string): Booking {
+  if (!b.wedding) throw new OpsError("NOT_A_WEDDING_BOOKING");
+  if (["cancelled", "rejected"].includes(b.status)) throw new OpsError("LOCKED", `This booking is ${b.status} — it can no longer be changed here.`);
+  const st = deskStateOf(b);
+  const pickups = st.pickups ?? [];
+  const p = pickups.find((x) => x.id === pickupId);
+  if (!p) throw new OpsError("NO_PICKUP", "That pickup address is not on this booking.");
+  const d = date.trim().slice(0, 20);
+  const s = slot.trim().slice(0, 30);
+  if ((p.date ?? "") === d && (p.slot ?? "") === s) return b;
+  const next = pickups.map((x) => (x.id === pickupId ? { ...x, date: d, slot: s || x.slot } : x));
+  const label = p.label || p.city || pickupId;
+  const was = [p.date, p.slot].filter(Boolean).join(", ") || "not set";
+  const now2 = [d, s || p.slot].filter(Boolean).join(", ") || "not set";
+  return withState(b, { ...st, pickups: next }, at, `Pickup ${label} moved from ${was} to ${now2}`, by);
 }
 
 /** Same two sizes, weight bands and colour list the booking wizard itself
