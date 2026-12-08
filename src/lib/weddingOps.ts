@@ -118,6 +118,35 @@ export function addBag(
   };
 }
 
+/** A guest removes one bag from their OWN already-saved wedding-desk booking —
+ *  the mirror of addBag ("we have one less bag now"). Refuses to drop the
+ *  last bag on the booking (that's a cancellation, not a bag-count edit —
+ *  message the team) and carries the same bond/LR flag addBag does, so staff
+ *  double-check capacity either way. */
+export function removeBag(b: Booking, bagId: string, at: string): Booking {
+  if (!b.wedding) throw new OpsError("NOT_A_WEDDING_BOOKING");
+  if (!isHostBilled(b)) throw new OpsError("NOT_HOSTED", "This family's bags aren't billed to the hosts — message the team to remove a bag.");
+  if (!DESK_STATUSES.includes(b.status)) throw new OpsError("LOCKED", `This booking is ${b.status.replace("_", " ")} — message the team to remove a bag.`);
+  const st = deskStateOf(b) as State & { seq?: { g?: number; p?: number; b?: number } };
+  const bags = st.bags ?? [];
+  const bag = bags.find((x) => x.id === bagId);
+  if (!bag) throw new OpsError("NO_BAG", "That bag is not on this booking.");
+  if (bags.length <= 1) throw new OpsError("LAST_BAG", "This is the only bag left on the booking — message the team to cancel it instead.");
+  const last = [...b.events].reverse().find((e) => e.by === "customer" && e.text.startsWith("Bag "));
+  if (last && Date.parse(at) - Date.parse(last.at) < 5000) throw new OpsError("TOO_FAST", "Please wait a moment before removing another bag.");
+  const remaining = bags.filter((x) => x.id !== bagId);
+  const dropped: Booking = { ...b, bags: Math.max(0, b.bags - 1) };
+  const flag = b.lr || (b.y2kBond && b.y2kBond.status !== "pending")
+    ? " — the bond/LR/trip is already arranged for this family; recheck capacity before pickup"
+    : "";
+  const label = [BAG_LABEL[bag.type ?? ""] ?? bag.type, bag.weight, bag.colour, bag.mark].filter(Boolean).join(" · ");
+  return {
+    ...dropped,
+    wedding: { ...b.wedding!, state: { ...st, bags: remaining }, updatedAt: at },
+    events: [...dropped.events, { at, by: "customer", text: `Bag ${bagId} (${label}) removed by the guest via their dashboard — now ${remaining.length} bag(s)${flag}` }],
+  };
+}
+
 /** Scan-and-accept a return bag at the hotel. Only bags booked for the trip home. */
 export function acceptReturn(b: Booking, rawTag: string, condition: "ok" | "damaged", note: string, by: string, at: string): Booking {
   const tag = rawTag.trim().toUpperCase();
