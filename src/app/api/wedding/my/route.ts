@@ -6,7 +6,7 @@ import { bookingOpen, closesText, weddingStatus } from "@/lib/weddingStatus";
 import { WEDDING_STAGES, type BagdropEvent, type Booking } from "@/lib/types";
 import { weddingTags } from "@/lib/weddingTagData";
 import { mutateBooking } from "@/lib/bookingStore";
-import { OpsError, addBag, addMessage } from "@/lib/weddingOps";
+import { OpsError, addBag, removeBag, addMessage } from "@/lib/weddingOps";
 import { alertTeamOfGuestMessage } from "@/lib/weddingOpsHandler";
 import { DESK_STATUSES } from "@/lib/deskRules";
 import { isHostBilled } from "@/lib/payState";
@@ -66,7 +66,7 @@ export async function GET(req: Request) {
           const tag = `${b.wedding!.bookingId}-${bag.owner}-${bag.id}`;
           const stages = bag.ret ? [...WEDDING_STAGES] : WEDDING_STAGES.slice(0, 6);
           return {
-            tag, qr: qr(tag),
+            id: bag.id, tag, qr: qr(tag),
             owner: members.find((m) => m.id === bag.owner)?.name || bag.owner || "",
             type: BAG_TYPE[bag.type ?? ""] ?? "Bag", colour: bag.colour ?? "",
             stage: bagStatus[tag] ?? "Booked", stages, returning: !!bag.ret, deliver: deliver.get(tag) ?? "",
@@ -83,11 +83,13 @@ export async function GET(req: Request) {
  *  POST {action:"addBag", event, id, size, weight, colourPick?, colour?, brand?, value?} —
  *  a host-billed family correcting their own bag count ("we have one more now"), using
  *  the exact same fields the booking wizard itself asks for; everything else about a
- *  saved booking still needs the team (see lib/weddingOps.ts#addBag). */
+ *  saved booking still needs the team (see lib/weddingOps.ts#addBag).
+ *  POST {action:"removeBag", event, id, bagId} — the mirror: "we have one less
+ *  bag now" (see lib/weddingOps.ts#removeBag). Refuses to drop the last bag. */
 export async function POST(req: Request) {
   const who = clientFromCookie(req.headers.get("cookie"));
   if (!who) return NextResponse.json({ error: "SIGNED_OUT" }, { status: 401 });
-  let body: { action?: string; event?: string; id?: string; text?: string; tag?: string; size?: string; weight?: string; colourPick?: string; colour?: string; brand?: string; value?: string };
+  let body: { action?: string; event?: string; id?: string; text?: string; tag?: string; size?: string; weight?: string; colourPick?: string; colour?: string; brand?: string; value?: string; bagId?: string };
   try { body = await req.json(); } catch { return NextResponse.json({ error: "BAD_JSON" }, { status: 400 }); }
   const sb = serviceClient();
   if (!sb) return NextResponse.json({ error: "SUPABASE_NOT_CONFIGURED" }, { status: 503 });
@@ -109,6 +111,23 @@ export async function POST(req: Request) {
     });
     if (refused instanceof OpsError) {
       const status = refused.code === "NOT_FOUND" ? 404 : refused.code === "BAD_TYPE" ? 400 : refused.code === "NOT_HOSTED" ? 403 : refused.code === "TOO_FAST" ? 429 : 409;
+      return NextResponse.json({ error: refused.code, detail: refused.detail }, { status });
+    }
+    if (!saved) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (body.action === "removeBag") {
+    const bagId = String(body.bagId ?? "").trim();
+    let refused: unknown = null;
+    const saved = await mutateBooking(sb, String(body.id ?? ""), (fresh) => {
+      try {
+        if (fresh.eventCode !== body.event || !ownsBooking(who, fresh)) throw new OpsError("NOT_FOUND");
+        return removeBag(fresh, bagId, at);
+      } catch (e) { refused = e; return null; }
+    });
+    if (refused instanceof OpsError) {
+      const status = refused.code === "NOT_FOUND" || refused.code === "NO_BAG" ? 404 : refused.code === "NOT_HOSTED" ? 403 : refused.code === "TOO_FAST" ? 429 : 409;
       return NextResponse.json({ error: refused.code, detail: refused.detail }, { status });
     }
     if (!saved) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
