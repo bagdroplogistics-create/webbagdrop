@@ -14,7 +14,7 @@ const EVENTS: Record<string, { id: string; names: string; place: string; desk: s
 };
 EVENTS["Y2K-WED"] = EVENTS["#Y2K"] = EVENTS.Y2K;
 
-type Bag = { tag: string; qr: string; owner: string; type: string; colour: string; stage: string; stages: string[]; returning: boolean; deliver: string };
+type Bag = { id: string; tag: string; qr: string; owner: string; type: string; colour: string; stage: string; stages: string[]; returning: boolean; deliver: string };
 type Msg = { at: string; by: "guest" | "event" | "bagdrop"; name: string; text: string; tag: string };
 type Fam = {
   id: string; status: string; statusLabel: string; tone: string; stage: string; created: string;
@@ -162,6 +162,7 @@ function Dashboard() {
                         {b.stages.map((s, i) => <span key={s} className={i <= k ? "on" : ""} title={s} />)}
                       </div>
                       <p className="mb-stage">Now: <b>{b.stage}</b>{k < b.stages.length - 1 ? <span className="mb-muted"> · next {b.stages[k + 1]}</span> : null}</p>
+                      {f.canAddBag && f.bags.length > 1 && <RemoveBag fam={f} bag={b} event={ev.id} onRemoved={() => void load()} />}
                     </article>
                   );
                 })}
@@ -266,6 +267,38 @@ function AddBag({ fam, event, onAdded }: { fam: Fam; event: string; onAdded: () 
         <button type="button" className="mb-btn" disabled={busy} onClick={() => void save()}>{busy ? "Adding…" : "Save bag"}</button>
         <button type="button" className="mb-link" onClick={() => setOpen(false)}>Cancel</button>
       </div>
+      {err && <p className="mb-errtext">{err}</p>}
+    </div>
+  );
+}
+
+/** "We have one less bag now" — the mirror of AddBag, on each bag card
+ *  itself. Hidden once only one bag is left (dropping the last bag is a
+ *  cancellation, not a count edit — message the team) or once the booking
+ *  tells us it's no longer open to self-service changes (same canAddBag
+ *  flag AddBag uses). A short confirm step guards against a stray tap. */
+function RemoveBag({ fam, bag, event, onRemoved }: { fam: Fam; bag: Bag; event: string; onRemoved: () => void }) {
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function remove() {
+    setBusy(true); setErr("");
+    const r = await fetch("/api/wedding/my", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "removeBag", event, id: fam.id, bagId: bag.id }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) onRemoved();
+    else { setErr(j.detail || "Couldn't remove the bag. Please try again."); setBusy(false); }
+  }
+
+  if (!confirm) return <button type="button" className="mb-link mb-rm" onClick={() => setConfirm(true)}>Remove this bag</button>;
+  return (
+    <div className="mb-rmconfirm">
+      <span>Remove this bag?</span>
+      <button type="button" className="mb-btn mb-sm" disabled={busy} onClick={() => void remove()}>{busy ? "Removing…" : "Yes, remove"}</button>
+      <button type="button" className="mb-link" onClick={() => setConfirm(false)}>Cancel</button>
       {err && <p className="mb-errtext">{err}</p>}
     </div>
   );
@@ -424,6 +457,9 @@ const CSS = `
 .mb-track{display:grid;gap:3px;margin-top:14px}.mb-track span{height:5px;border-radius:3px;background:var(--line)}.mb-track span.on{background:var(--forest)}
 .mb-stage{margin:8px 0 0;font-size:13px}
 .mb-goes{margin:4px 0 0;font-size:13px;font-weight:600;color:var(--label)}
+.mb-rm{margin-top:10px;display:inline-block;font-size:12px;color:var(--err)}
+.mb-rmconfirm{margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px}
+.mb-rmconfirm .mb-btn{margin-top:0;padding:8px 14px}
 .mb-addbag{background:var(--paper);border:1px solid var(--line-2);border-radius:12px;padding:14px}
 .mb-flabel{margin:0 0 6px;color:var(--label);font:600 11px/1.3 var(--sans);letter-spacing:.14em;text-transform:uppercase}
 .mb-flabel em{font-style:normal;text-transform:none;letter-spacing:0;color:var(--stone)}
