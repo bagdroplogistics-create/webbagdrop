@@ -5,7 +5,7 @@
 import { NextResponse } from "next/server";
 import { mutateBooking } from "./bookingStore";
 import { notify, opsNotify } from "./automation";
-import { OpsError, acceptReturn, addMessage, bookingIdOfTag, matchRooming, parseRoomingCsv, setBagRoom, setMemberRoom } from "./weddingOps";
+import { OpsError, acceptReturn, addMessage, bookingIdOfTag, matchRooming, parseRoomingCsv, removeBag, setBagRoom, setMemberRoom } from "./weddingOps";
 import type { serviceClient } from "./supabaseAdmin";
 import type { BagdropEvent, Booking } from "./types";
 
@@ -17,7 +17,10 @@ export type OpsBody = {
   tag?: string; condition?: string; note?: string; text?: string; csv?: string; apply?: boolean;
 };
 
-const STATUS: Record<string, number> = { NOT_FOUND: 404, FORBIDDEN: 404, ALREADY_ACCEPTED: 409, TOO_MANY_MESSAGES: 429 };
+const STATUS: Record<string, number> = {
+  NOT_FOUND: 404, FORBIDDEN: 404, ALREADY_ACCEPTED: 409, TOO_MANY_MESSAGES: 429,
+  NO_BAG: 404, LAST_BAG: 409, LOCKED: 409, NOT_HOSTED: 403, TOO_FAST: 429,
+};
 const fail = (e: unknown) => e instanceof OpsError
   ? NextResponse.json({ error: e.code, detail: e.detail }, { status: STATUS[e.code] ?? 400 })
   : NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 });
@@ -58,6 +61,10 @@ export async function weddingAction(sb: SB, actor: Actor, body: OpsBody, allowed
       }
       case "setBagRoom": {
         await change(String(body.id), (b) => setBagRoom(b, String(body.bagId), String(body.room ?? ""), by, now));
+        return NextResponse.json({ ok: true });
+      }
+      case "removeBag": {
+        await change(String(body.id), (b) => removeBag(b, String(body.bagId), by, now));
         return NextResponse.json({ ok: true });
       }
       case "acceptReturn": {
