@@ -142,14 +142,23 @@ function RoomsTab({ fams, eventId, api, onChanged }: { fams: TeamFamily[]; event
                       <td className="pr-2">{m.leaves || "—"}</td>
                       <td className="pr-2"><RoomBox value={m.room} onSave={(room) => save({ action: "setRoom", id: f.id, memberId: m.id, room })} /></td>
                       <td className="py-1">
-                        {f.bags.filter((b) => b.owner === m.id).map((b) => (
+                        {f.bags.filter((b) => b.owner === m.id).map((b) => {
+                          const otherBags = f.bags.length > 1;
+                          return (
                           <div key={b.tag} className="mb-1 flex flex-wrap items-center gap-1.5">
                             <span className="font-mono text-[11px]">{b.tag}</span><span className="text-muted">{b.bag}</span>
                             <span className="text-muted">to {b.deliver}</span>
                             {b.reprint && <Badge tone="warn">reprint tag</Badge>}
                             <RoomBox small placeholder="own room" value={b.room} onSave={(room) => save({ action: "setBagRoom", id: f.id, bagId: b.bagId, room })} />
+                            {otherBags && (
+                              <button type="button" className="cursor-pointer text-[11px] font-semibold text-red-700 hover:underline"
+                                onClick={() => { if (window.confirm(`Remove bag ${b.tag} (${b.bag})? This cannot be undone.`)) void save({ action: "removeBag", id: f.id, bagId: b.bagId }); }}>
+                                Remove
+                              </button>
+                            )}
                           </div>
-                        ))}
+                          );
+                        })}
                       </td>
                     </tr>
                   ))}
