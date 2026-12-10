@@ -397,13 +397,13 @@ function Commercials({ event, onError }: { event: BagdropEvent; onError: (e: str
     } catch (e) { onError(e instanceof Error ? e.message : String(e)); }
   }
   const money = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
-  /** The #Y2K wedding desk only opens guest pickups on 9-10 Dec (11 Dec
-   *  closed — already at max bag-pickup capacity) and returns on 18-19 Dec
+  /** The #Y2K wedding desk opens guest pickups on 9-11 Dec (11 Dec reopened
+   *  2026-12-10) and returns on 18-19 Dec
    *  (see PICK_DATES/RET_DATES in e/[code]/y2k-logic.ts) — constrain the
    *  admin's own day pickers to that same window so a sector rate can't be
    *  saved against a day the desk never actually offers.
    *  Scoped to this one event id; any other wedding keeps a free date. */
-  const y2kPickBounds = event.id === "Y2K-WED" ? { min: "2026-12-09", max: "2026-12-10" } : undefined;
+  const y2kPickBounds = event.id === "Y2K-WED" ? { min: "2026-12-09", max: "2026-12-11" } : undefined;
   const y2kRetBounds = event.id === "Y2K-WED" ? { min: "2026-12-18", max: "2026-12-19" } : undefined;
   return (
     <div className="mb-4 rounded-xl border border-line bg-paper p-3 text-xs">
