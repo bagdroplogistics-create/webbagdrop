@@ -717,7 +717,7 @@ export function initY2k(): () => void {
         const list = await adminListBookings();
         opsLocked = false;
         opsRaw = {};
-        list.forEach((x: any) => { if (x.eventCode === EVENT_CODE && x.wedding) opsRaw[x.id] = x; });
+        list.forEach((x: any) => { if (x.eventCode === EVENT_CODE && x.wedding && x.status !== "cancelled") opsRaw[x.id] = x; });
         // a half-saved booking may lack members/bags/pickups: default them so one bad row can't blank the whole manifest
         opsDocs = Object.values(opsRaw).map((x: any) => { const w = Object.assign({ _id: x.id }, x.wedding); const st = w.state || {};
           w.state = { ...st, family: st.family || {}, members: st.members || [], bags: st.bags || [], pickups: st.pickups || [] }; w.bookingId = w.bookingId || x.id; return w; });
