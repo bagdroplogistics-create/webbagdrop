@@ -483,6 +483,7 @@ export function initY2k(): () => void {
     if (act === "newBooking" && closed) { toast("Bookings are closed"); return; }
     if (act === "newBooking") { booking = null; try { localStorage.removeItem("y2k-booking"); } catch {} S = fresh(); mode = "form"; tab = 0; review = false; showErrors = false; renderPanel(); renderTrack(); scrollPanel(); return; }
     if (act === "copyWa") { const txt = $("#waText")!.textContent || ""; try { navigator.clipboard.writeText(txt).then(() => toast("Message copied"), () => selectWa()); } catch { selectWa(); } return; }
+    if (act === "bulkTransit") { void bulkAdvance("Picked up", "In transit"); return; }
     renderPanel();
     if (act === "addBag" || act === "addMember") { const items = document.querySelectorAll(act === "addBag" ? "#panel .item.bag" : "#panel .item.member"); const el = items[items.length - 1]; if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); (el.querySelector("input:not([type=radio]),select") as HTMLElement | null)?.focus(); } }
   }, { signal });
@@ -586,6 +587,48 @@ export function initY2k(): () => void {
       else toast("Couldn't update: " + (e?.message || "check your access."));
       await opsRefresh();
     } finally { opsBusy = false; renderOps(); }
+  }
+
+  /** Moves every bag currently at `fromVal` to `toVal` in one go — e.g. once
+   *  all of today's homes are collected, flip the whole manifest from
+   *  "Picked up" to "In transit" instead of clicking each bag's dropdown. One
+   *  save per family (not per bag), so this is a handful of writes, not
+   *  hundreds. Anything stuck behind the Aadhaar gate just fails and stays
+   *  put — fix those from their own dropdown same as any single bag. */
+  async function bulkAdvance(fromVal: string, toVal: string): Promise<void> {
+    if (opsBusy) return;
+    const targets: { docId: string; tags: string[] }[] = [];
+    for (const d of opsDocs) {
+      const bs = d.bagStatus || {};
+      const tags = d.state.bags.map((b: any) => `${d.bookingId}-${b.owner}-${b.id}`).filter((id: string) => (bs[id] || "Booked") === fromVal);
+      if (tags.length) targets.push({ docId: d._id, tags });
+    }
+    const bagCount = targets.reduce((n, t) => n + t.tags.length, 0);
+    if (!bagCount) { toast(`No bags are at "${fromVal}" right now.`); return; }
+    if (!confirm(`Move ${bagCount} bag(s) across ${targets.length} famil${targets.length > 1 ? "ies" : "y"} from "${fromVal}" to "${toVal}"?`)) return;
+    opsBusy = true; renderOps();
+    let ok = 0, fail = 0;
+    for (const t of targets) {
+      try {
+        const d0: any = opsRaw[t.docId]; if (!d0 || !d0.wedding) { fail++; continue; }
+        const d: any = JSON.parse(JSON.stringify(d0));
+        const now = new Date().toISOString();
+        d.wedding.bagStatus = { ...(d.wedding.bagStatus || {}) };
+        t.tags.forEach((tag: string) => { d.wedding.bagStatus[tag] = toVal; });
+        d.wedding.updatedAt = now;
+        d.events = (d.events || []).concat([{ at: now, by: "admin", text: `${t.tags.length} bag(s) → ${toVal} (bulk, Y2K ops desk)` }]);
+        const k = STAGES.indexOf(toVal);
+        if (k >= 1 && k <= 2 && ["submitted", "accepted", "assigned"].includes(d.status)) d.status = "picked_up";
+        if (k === 3 || k === 4 || k === 6) d.status = "in_transit";
+        if (k === 5 || k === 7) d.status = "delivered";
+        const saved: any = await adminSaveBooking(d);
+        opsRaw[t.docId] = saved;
+        ok++;
+      } catch { fail++; }
+    }
+    opsBusy = false;
+    await opsRefresh();
+    toast(`${ok} famil${ok === 1 ? "y" : "ies"} updated${fail ? `, ${fail} failed — fix those from their own dropdown` : ""}.`);
   }
 
   /* ---------- Countdown ---------- */

@@ -476,7 +476,10 @@ export const Y2K_HTML = `
           <label><input type="radio" name="opsf" value="groom"><span>Groom side</span></label>
           <label><input type="radio" name="opsf" value="flag"><span>Needs attention</span></label>
         </div>
-        <span class="mini">Tap a family to update bag status</span>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <button class="btn ghost sm" type="button" data-act="bulkTransit">Picked up → In transit (all)</button>
+          <span class="mini">Tap a family to update bag status</span>
+        </div>
       </div>
       <div class="opshead"><div>Booking</div><div>Family</div><div>Side</div><div>Guests</div><div>Bags</div><div>Flags</div></div>
       <div id="opsList"></div>
