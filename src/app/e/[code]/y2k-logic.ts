@@ -482,7 +482,7 @@ export function initY2k(): () => void {
     if (act === "newBooking" && closed) { toast("Bookings are closed"); return; }
     if (act === "newBooking") { booking = null; try { localStorage.removeItem("y2k-booking"); } catch {} S = fresh(); mode = "form"; tab = 0; review = false; showErrors = false; renderPanel(); renderTrack(); scrollPanel(); return; }
     if (act === "copyWa") { const txt = $("#waText")!.textContent || ""; try { navigator.clipboard.writeText(txt).then(() => toast("Message copied"), () => selectWa()); } catch { selectWa(); } return; }
-    if (act === "bulkTransit") { void bulkAdvance("Picked up", "In transit"); return; }
+    if (act === "bulkTransit") { void bulkAdvance("In transit"); return; }
     renderPanel();
     if (act === "addBag" || act === "addMember") { const items = document.querySelectorAll(act === "addBag" ? "#panel .item.bag" : "#panel .item.member"); const el = items[items.length - 1]; if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); (el.querySelector("input:not([type=radio]),select") as HTMLElement | null)?.focus(); } }
   }, { signal });
@@ -588,23 +588,28 @@ export function initY2k(): () => void {
     } finally { opsBusy = false; renderOps(); }
   }
 
-  /** Moves every bag currently at `fromVal` to `toVal` in one go — e.g. once
-   *  all of today's homes are collected, flip the whole manifest from
-   *  "Picked up" to "In transit" instead of clicking each bag's dropdown. One
-   *  save per family (not per bag), so this is a handful of writes, not
-   *  hundreds. Anything stuck behind the Aadhaar gate just fails and stays
-   *  put — fix those from their own dropdown same as any single bag. */
-  async function bulkAdvance(fromVal: string, toVal: string): Promise<void> {
+  /** Moves every bag not yet at `toVal` up to it in one go — e.g. once all of
+   *  today's homes are collected (whether or not each bag was ever
+   *  individually marked "Picked up" along the way), flip the whole manifest
+   *  straight to "In transit" instead of clicking each bag's dropdown. Any
+   *  stage before `toVal` qualifies — "Booked" included — since a bag that
+   *  was physically collected but never had its dropdown touched is still
+   *  "Booked" here. Nothing already at or past `toVal` is touched. One save
+   *  per family (not per bag), so this is a handful of writes, not hundreds.
+   *  Anything stuck behind the Aadhaar gate just fails and stays put — fix
+   *  those from their own dropdown same as any single bag. */
+  async function bulkAdvance(toVal: string): Promise<void> {
     if (opsBusy) return;
+    const toK = STAGES.indexOf(toVal);
     const targets: { docId: string; tags: string[] }[] = [];
     for (const d of opsDocs) {
       const bs = d.bagStatus || {};
-      const tags = d.state.bags.map((b: any) => `${d.bookingId}-${b.owner}-${b.id}`).filter((id: string) => (bs[id] || "Booked") === fromVal);
+      const tags = d.state.bags.map((b: any) => `${d.bookingId}-${b.owner}-${b.id}`).filter((id: string) => STAGES.indexOf(bs[id] || "Booked") < toK);
       if (tags.length) targets.push({ docId: d._id, tags });
     }
     const bagCount = targets.reduce((n, t) => n + t.tags.length, 0);
-    if (!bagCount) { toast(`No bags are at "${fromVal}" right now.`); return; }
-    if (!confirm(`Move ${bagCount} bag(s) across ${targets.length} famil${targets.length > 1 ? "ies" : "y"} from "${fromVal}" to "${toVal}"?`)) return;
+    if (!bagCount) { toast(`Every bag is already at "${toVal}" or further.`); return; }
+    if (!confirm(`Move ${bagCount} bag(s) across ${targets.length} famil${targets.length > 1 ? "ies" : "y"} to "${toVal}"?`)) return;
     opsBusy = true; renderOps();
     let ok = 0, fail = 0;
     for (const t of targets) {
