@@ -374,7 +374,9 @@ export function initY2k(): () => void {
     const box = $("#trackBox")!;
     if (!booking) { box.innerHTML = `<div class="callout">Once you book, every bag shows here with its tag and where it is right now. <a href="#book" style="margin-left:4px"><b>Book your pickup</b></a></div>`; return; }
     const st = booking.state, code = booking.bookingId, bs = booking.bagStatus || {};
-    box.innerHTML = `<p class="lede" style="margin-top:0">${esc(code)} · ${esc(st.family.familyName || st.family.lead)}</p>` + teamNote() +
+    const given = booking.bagsGiven;
+    const givenNote = given == null ? "" : `<p class="mini">${given} bag${given === 1 ? "" : "s"} collected so far${given !== st.bags.length ? ` (of ${st.bags.length} booked)` : ""}</p>`;
+    box.innerHTML = `<p class="lede" style="margin-top:0">${esc(code)} · ${esc(st.family.familyName || st.family.lead)}</p>${givenNote}` + teamNote() +
     st.bags.map((b: any) => { const id = `${code}-${b.owner}-${b.id}`; const s = bs[id] || "Booked"; const k = STAGES.indexOf(s);
       const stages = b.ret ? STAGES : STAGES.slice(0, 6);
       return `<div class="trk"><div class="top"><div><b>${esc(memberName2(st, b.owner))}</b> · ${esc(b.colour)} ${esc((BAG_TYPES.find((x) => x[0] === b.type) || [])[1])}<div class="hint" style="font-family:var(--mono)">${esc(id)}</div></div><span class="state">${esc(s)}</span></div>
@@ -553,7 +555,7 @@ export function initY2k(): () => void {
     if (unsubMine) unsubMine();
     unsubMine = watchBookingDoc(code, booking?.state?.family?.phone ?? "", (d: any) => {
       if (d && booking) {
-        if (d.wedding) booking.bagStatus = d.wedding.bagStatus || {};
+        if (d.wedding) { booking.bagStatus = d.wedding.bagStatus || {}; booking.bagsGiven = d.wedding.bagsGiven; }
         const changed = booking.teamStatus !== d.status;
         booking.teamStatus = d.status;
         renderTrack();
