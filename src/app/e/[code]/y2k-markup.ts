@@ -327,6 +327,7 @@ export const Y2K_HTML = `
     <a href="#destination">Destination</a>
     <a href="#travel">Travel</a>
     <a href="/e/y2k/my">My Bags</a>
+    <a href="/e/y2k/return-bag">Return Bag</a>
     <a class="pill" href="#book">Book Now</a>
   </div>
   <button type="button" class="hamburger" id="navOpen" aria-label="Open menu">Menu</button>
@@ -343,6 +344,7 @@ export const Y2K_HTML = `
     <a href="#destination" data-nav-link>The Destination</a>
     <a href="#travel" data-nav-link>Travel Light</a>
     <a href="/e/y2k/my" data-nav-link>My Bags</a>
+    <a href="/e/y2k/return-bag" data-nav-link>Return Bag</a>
   </nav>
   <a href="#book" class="cta" data-nav-link>Book Luggage Pickup</a>
 </aside>

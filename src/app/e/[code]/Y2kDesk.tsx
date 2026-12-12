@@ -16,6 +16,7 @@ const FONTS = "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,
  *  once, the same way withBase() would for a real attribute. */
 const PREFIXED_HTML = BASE_PATH
   ? Y2K_HTML.replaceAll('href="/e/y2k/my"', `href="${BASE_PATH}/e/y2k/my"`)
+      .replaceAll('href="/e/y2k/return-bag"', `href="${BASE_PATH}/e/y2k/return-bag"`)
       .replaceAll('src="/images/', `src="${BASE_PATH}/images/`)
       .replaceAll('src="/logo-white.png"', `src="${BASE_PATH}/logo-white.png"`)
   : Y2K_HTML;
