@@ -39,7 +39,13 @@ export async function POST(req: Request) {
   const onwardBookingId = str(b.onwardBookingId, 80);
   const pickupAddress = str(b.pickupAddress, 600);
   const deliveryAddress = str(b.deliveryAddress, 600);
-  const retDate = str(b.retDate, 20);
+  const retDateRaw = str(b.retDate, 20);
+  // The old system's `bookings.pickup_date` column is a real Postgres date,
+  // so "18 Dec"/"19 Dec" (this form's own choices — see RET_DATES in
+  // ReturnBag.tsx) must become ISO before forwarding, or the insert 500s
+  // with "invalid input syntax for type date".
+  const RET_DATE_ISO: Record<string, string> = { "18 Dec": "2026-12-18", "19 Dec": "2026-12-19" };
+  const retDate = RET_DATE_ISO[retDateRaw] ?? retDateRaw;
   const retSlot = str(b.retSlot, 60);
   const totalBags = Math.max(1, Math.min(50, parseInt(String(b.totalBags ?? ""), 10) || 0));
   const bagDetails = str(b.bagDetails, 1000);
@@ -89,7 +95,7 @@ export async function POST(req: Request) {
         guests: 1,
         eventName: "Y2K Wedding — Return Bag (Udaipur -> Mumbai)",
         retBags: totalBags,
-        retDate,
+        retDate: retDateRaw,
         retSlot,
         retTo: deliveryAddress,
         details,
