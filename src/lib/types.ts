@@ -327,6 +327,10 @@ export interface WeddingDeskRecord {
   bookingId: string;
   state: unknown; // the wizard's full form state — owned by the desk page
   bagStatus: Record<string, string>; // tag id -> Y2K stage label
+  /** physical bag count confirmed at pickup (ground staff's tag count), when it
+   *  differs from the booked bag list — shown to the guest as-is, never used to
+   *  add/remove a bag record (we don't know which specific bag it refers to). */
+  bagsGiven?: number;
   createdAt: string;
   updatedAt: string;
   messages?: WeddingMessage[];
