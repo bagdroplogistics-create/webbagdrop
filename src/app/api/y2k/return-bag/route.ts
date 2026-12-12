@@ -75,7 +75,11 @@ export async function POST(req: Request) {
 
   const base = (process.env.OLD_SYSTEM_URL || "https://www.bagdrop.co").replace(/\/$/, "");
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10000);
+  // The old system sends ops WhatsApp pings to 3 numbers sequentially after
+  // saving (Meta fails over to Fast2SMS for each, ~3-4s apiece) before it
+  // responds — observed ~11s end to end. 10s aborted here while the booking
+  // had already saved, wrongly telling the guest it failed. 25s gives margin.
+  const timer = setTimeout(() => controller.abort(), 25000);
   try {
     const res = await fetch(`${base}/api/y2k/forward`, {
       method: "POST",
