@@ -609,6 +609,8 @@ export function initY2k(): () => void {
    *  those from their own dropdown same as any single bag. */
   async function bulkAdvance(toVal: string): Promise<void> {
     if (opsBusy) return;
+    if (opsLocked) { toast("Sign in to BAGDROP OS in this browser first, then reload this page."); return; }
+    if (!opsDocs.length) { toast("No bookings loaded yet — reload the page and try again."); return; }
     const toK = STAGES.indexOf(toVal);
     const targets: { docId: string; tags: string[] }[] = [];
     for (const d of opsDocs) {
