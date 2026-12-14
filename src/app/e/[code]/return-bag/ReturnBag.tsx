@@ -84,6 +84,7 @@ export default function ReturnBag() {
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="stylesheet" href={FONTS} />
+        <SiteHeader />
         <div className="rb-wrap">
           <div className="rb-card rb-done">
             <div className="rb-eyebrow">Request received</div>
@@ -95,6 +96,7 @@ export default function ReturnBag() {
             </button>
           </div>
         </div>
+        <SiteFooter />
       </div>
     );
   }
@@ -104,6 +106,7 @@ export default function ReturnBag() {
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="stylesheet" href={FONTS} />
+      <SiteHeader />
       <div className="rb-wrap">
         <header className="rb-head">
           <div className="rb-eyebrow">Y2K Wedding · Return Journey</div>
@@ -197,7 +200,31 @@ export default function ReturnBag() {
 
         <a className="rb-back" href={withBase("/e/y2k")}>← Back to the Y2K wedding desk</a>
       </div>
+      <SiteFooter />
     </div>
+  );
+}
+
+function SiteHeader() {
+  return (
+    <header className="rb-sitehead">
+      <a href={withBase("/e/y2k")}>
+        <img src={withBase("/logo-white.png")} alt="Bagdrop" />
+        <span>Y2K Wedding</span>
+      </a>
+    </header>
+  );
+}
+
+function SiteFooter() {
+  return (
+    <footer className="rb-sitefoot">
+      <img src={withBase("/logo-white.png")} alt="Bagdrop" />
+      <div className="rb-foot-n">Yashna · Yash</div>
+      <div className="rb-foot-d">17 & 18 DECEMBER 2026 · UDAIPUR</div>
+      <div className="rb-foot-h">#Y2K</div>
+      <div className="rb-foot-base">Luggage handled by Bagdrop · Bag. Box. Delivered.</div>
+    </footer>
   );
 }
 
@@ -216,7 +243,17 @@ const CSS = `
   --forest:#2A3329;--forest-2:#24291F;--on-dark:#F4EEE4;--gold:#C8A96E;--sand:#E8CE9A;--ok:#4E6B3F;--warn:#A8742A;--err:#A4452C;
   --serif:"Cormorant Garamond",serif;--sans:"Inter",system-ui,sans-serif;
   min-height:100vh;background:var(--cream);color:var(--ink);font:400 15px/1.55 var(--sans)}
+.rb-sitehead{background:var(--forest-2);padding:14px 20px}
+.rb-sitehead a{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:10px;text-decoration:none}
+.rb-sitehead img{height:28px;width:auto;opacity:.95}
+.rb-sitehead span{font:600 13px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--on-dark)}
 .rb-wrap{max-width:640px;margin:0 auto;padding:40px 20px 80px}
+.rb-sitefoot{background:var(--forest-2);color:var(--on-dark);text-align:center;padding:48px 20px 32px}
+.rb-sitefoot img{display:block;margin:0 auto 20px;height:48px;width:auto;opacity:.95}
+.rb-foot-n{font:italic 500 28px/1.1 var(--serif);margin:0 0 6px}
+.rb-foot-d{font-size:11px;letter-spacing:.2em;color:rgba(244,238,228,.6)}
+.rb-foot-h{color:var(--gold);letter-spacing:.16em;margin-top:6px;font-size:13px}
+.rb-foot-base{border-top:1px solid rgba(244,238,228,.1);margin-top:24px;padding-top:16px;font-size:12px;color:rgba(244,238,228,.5)}
 .rb-head{text-align:center;margin-bottom:28px}
 .rb-eyebrow{font:600 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
 .rb-head h1{font:500 40px/1.1 var(--serif);margin:0 0 10px;color:var(--forest)}
