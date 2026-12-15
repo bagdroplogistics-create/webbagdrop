@@ -9,7 +9,7 @@ import type { PublicTrack } from "@/lib/tracking";
 import { pcsLabel } from "@/lib/opsModel";
 import TrackMap from "@/components/TrackMap";
 
-type State = { kind: "loading" } | { kind: "bad" } | { kind: "ended"; ref: string; deliveredAt: string | null } | { kind: "live"; t: PublicTrack };
+type State = { kind: "loading" } | { kind: "bad" } | { kind: "ended"; ref: string; deliveredAt: string | null; to: string; eventCode: string | null } | { kind: "live"; t: PublicTrack };
 const fmt = (iso: string | null, o: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) =>
   iso ? new Date(iso).toLocaleString("en-IN", o) : "";
 const day = (d: string) => d ? new Date(`${d}T12:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }) : "";
@@ -33,7 +33,7 @@ export default function TrackClient({ token }: { token: string }) {
     try {
       const r = await fetch(`/api/track?t=${encodeURIComponent(token)}`, { cache: "no-store" });
       const j = await r.json().catch(() => ({}));
-      if (j.ended) setSt({ kind: "ended", ref: j.ref, deliveredAt: j.deliveredAt });
+      if (j.ended) setSt({ kind: "ended", ref: j.ref, deliveredAt: j.deliveredAt, to: j.to ?? "", eventCode: j.eventCode ?? null });
       else if (j.track) setSt({ kind: "live", t: j.track });
       else if (r.status === 404) setSt({ kind: "bad" });
     } catch { /* keep what is on screen; the next poll retries */ }
@@ -58,8 +58,14 @@ export default function TrackClient({ token }: { token: string }) {
         )}
         {st.kind === "ended" && (
           <div className="rounded-2xl border border-line bg-white p-6">
-            <h1 className="font-display text-xl font-bold">Delivered{st.deliveredAt ? ` · ${fmt(st.deliveredAt)}` : ""}</h1>
-            <p className="mt-2 text-sm text-muted">Booking {st.ref} is complete, so this tracking link has ended. Thank you for travelling light with Bagdrop.</p>
+            <h1 className="font-display text-xl font-bold">Delivered{st.to ? ` in ${st.to}` : ""}{st.deliveredAt ? ` · ${fmt(st.deliveredAt)}` : ""}</h1>
+            {st.eventCode === "Y2K-WED" ? (
+              <p className="mt-2 text-sm text-muted">Your bags for Yashna and Yash&apos;s wedding have reached Taj Aravali, Udaipur safely. They have been handed over to the hotel and are in its safe keeping.
+                <br /><br />
+                Your bags will be given to you on your arrival at the hotel. Please keep your Bagdrop move pass or tag numbers handy at that time.</p>
+            ) : (
+              <p className="mt-2 text-sm text-muted">Booking {st.ref} is complete, so this tracking link has ended. Thank you for travelling light with Bagdrop.</p>
+            )}
             <Link href="/account" className="mt-4 inline-block text-sm font-semibold text-brand">My bookings</Link>
           </div>
         )}
