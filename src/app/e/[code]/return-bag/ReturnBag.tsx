@@ -9,7 +9,7 @@ import { Y2K_PROHIBITED_ITEMS, ALCOHOL_LINE } from "@/lib/y2kIndemnity";
 
 const FONTS = "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap";
 
-const RET_DATES = ["18 Dec", "19 Dec"];
+const RET_DATES = ["16 Dec", "17 Dec", "18 Dec", "19 Dec"];
 const RET_SLOTS = ["Before 9 AM", "9 AM–12 PM", "12–3 PM", "At checkout time"];
 
 type FormState = {
