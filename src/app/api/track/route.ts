@@ -16,6 +16,6 @@ export async function GET(req: Request) {
   const b = data?.doc as Booking | undefined;
   if (!b || !isTrackable(b)) return NextResponse.json({ error: "NOT_AVAILABLE" }, { status: 404 });
   const t = publicTrack(b, Date.now(), latestFix((await readGps(sb, [id]))[id]));
-  if (t.ended) return NextResponse.json({ ended: true, ref: t.ref, deliveredAt: t.deliveredAt, to: t.to }, { headers: { "Cache-Control": "no-store" } });
+  if (t.ended) return NextResponse.json({ ended: true, ref: t.ref, deliveredAt: t.deliveredAt, to: t.to, eventCode: b.eventCode ?? null }, { headers: { "Cache-Control": "no-store" } });
   return NextResponse.json({ track: t }, { headers: { "Cache-Control": "no-store" } });
 }
