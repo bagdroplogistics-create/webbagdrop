@@ -9,7 +9,7 @@ import type { PublicTrack } from "@/lib/tracking";
 import { pcsLabel } from "@/lib/opsModel";
 import TrackMap from "@/components/TrackMap";
 
-type State = { kind: "loading" } | { kind: "bad" } | { kind: "ended"; ref: string; deliveredAt: string | null } | { kind: "live"; t: PublicTrack };
+type State = { kind: "loading" } | { kind: "bad" } | { kind: "ended"; ref: string; deliveredAt: string | null; to: string; eventCode: string | null } | { kind: "live"; t: PublicTrack };
 const fmt = (iso: string | null, o: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) =>
   iso ? new Date(iso).toLocaleString("en-IN", o) : "";
 const day = (d: string) => d ? new Date(`${d}T12:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }) : "";
@@ -33,7 +33,7 @@ export default function TrackClient({ token }: { token: string }) {
     try {
       const r = await fetch(`/api/track?t=${encodeURIComponent(token)}`, { cache: "no-store" });
       const j = await r.json().catch(() => ({}));
-      if (j.ended) setSt({ kind: "ended", ref: j.ref, deliveredAt: j.deliveredAt });
+      if (j.ended) setSt({ kind: "ended", ref: j.ref, deliveredAt: j.deliveredAt, to: j.to ?? "", eventCode: j.eventCode ?? null });
       else if (j.track) setSt({ kind: "live", t: j.track });
       else if (r.status === 404) setSt({ kind: "bad" });
     } catch { /* keep what is on screen; the next poll retries */ }
@@ -57,10 +57,32 @@ export default function TrackClient({ token }: { token: string }) {
           </div>
         )}
         {st.kind === "ended" && (
-          <div className="rounded-2xl border border-line bg-white p-6">
-            <h1 className="font-display text-xl font-bold">Delivered{st.deliveredAt ? ` · ${fmt(st.deliveredAt)}` : ""}</h1>
-            <p className="mt-2 text-sm text-muted">Booking {st.ref} is complete, so this tracking link has ended. Thank you for travelling light with Bagdrop.</p>
-            <Link href="/account" className="mt-4 inline-block text-sm font-semibold text-brand">My bookings</Link>
+          <div className="rounded-3xl border border-line bg-white p-8 text-center sm:p-10">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50">
+              <svg className="h-9 w-9 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+            </div>
+            <h1 className="mt-5 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Delivered</h1>
+            {st.eventCode === "Y2K-WED" ? (
+              <p className="mt-1 font-display text-xl font-bold text-brand sm:text-2xl">at Taj Aravali, Udaipur</p>
+            ) : st.to ? (
+              <p className="mt-1 font-display text-xl font-bold text-brand sm:text-2xl">in {st.to}</p>
+            ) : null}
+            {st.deliveredAt && <p className="mt-2 text-sm text-muted">{fmt(st.deliveredAt)}</p>}
+            {st.eventCode === "Y2K-WED" ? (
+              <>
+                <p className="mx-auto mt-6 max-w-md text-sm leading-relaxed text-muted">
+                  Your bags for Yashna and Yash&apos;s wedding have reached Taj Aravali, Udaipur safely. They have been handed over to the hotel and are in its safe keeping.
+                </p>
+                <div className="mx-auto mt-5 max-w-md rounded-2xl border border-brand/20 bg-brand-soft p-4 text-sm font-medium text-brand-dark">
+                  Your bags will be given to you on arrival at the hotel. Keep your Bagdrop move pass or tag numbers handy at that time.
+                </div>
+              </>
+            ) : (
+              <p className="mx-auto mt-6 max-w-md text-sm text-muted">Booking {st.ref} is complete, so this tracking link has ended. Thank you for travelling light with Bagdrop.</p>
+            )}
+            <Link href="/account" className="mt-6 inline-block text-sm font-semibold text-brand">My bookings</Link>
           </div>
         )}
         {st.kind === "live" && <Live t={st.t} />}
