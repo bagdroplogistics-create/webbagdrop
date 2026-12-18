@@ -89,7 +89,7 @@ export async function POST(req: Request) {
     pickAddr: pickupAddress, dropAddr: deliveryAddress,
     zo: "NOR", zd: "MUM", date: isoDate(retDateRaw), ref: EVENT_CODE, slot: retSlot,
     bags: totalBags, oversize: 0, billed: Math.max(totalBags, 1),
-    traveller: { name, mobile: phoneDigits, email: email || undefined },
+    traveller: { name, mobile: phoneDigits, email: email || undefined, res: "in" },
     payer: { name: "Host account · #Y2K", contact: "" },
     note: notes,
     source: "wedding desk · #Y2K return",
