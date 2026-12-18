@@ -59,7 +59,7 @@ function notifySheet(doc: Booking) {
  *   - a code that is already saved is refused (409 ALREADY_BOOKED): guests
  *     cannot edit a booking, only make a new one; the team edits in the OS.
  */
-async function handlePOST(req: Request) {
+export async function handlePOST(req: Request) {
   let body: { doc?: Booking };
   try { body = await req.json(); } catch { return NextResponse.json({ error: "BAD_JSON" }, { status: 400 }); }
 
@@ -73,12 +73,19 @@ async function handlePOST(req: Request) {
   const mobile = String(doc.traveller?.mobile ?? "").replace(/\D/g, "");
   if (mobile.length < 10) return NextResponse.json({ error: "MOBILE_REQUIRED" }, { status: 400 });
 
+  /* A standalone return-only request (the #Y2K return-bag form: no onward
+   * leg, often a single bag, submitted after the onward booking window has
+   * closed). Flagged by the caller via doc.wedding.state.returnOnly — it
+   * still needs a real, open Y2K-WED event, but skips the onward-only
+   * booking-window and minimum-bags-per-address rules below. */
+  const returnOnly = (doc.wedding as unknown as { state?: { returnOnly?: boolean } })?.state?.returnOnly === true;
+
   /* Wedding Y2K (#Y2K-WED) only: minimum-2-bags-per-address and pricing are
    * recomputed here from the raw wizard state (doc.wedding.state), never
    * trusted from the browser's own doc.bags/doc.quote — a modified request
    * cannot bypass the minimum or forge a different price. Scoped to this
    * one eventCode so no other wedding/event booking is affected. */
-  if (doc.eventCode === "Y2K-WED") {
+  if (doc.eventCode === "Y2K-WED" && !returnOnly) {
     const state = (doc.wedding as unknown as { state?: { pickups?: { id: string; members?: string[] }[]; bags?: { pickup?: string }[] } })?.state;
     const pickups = state?.pickups ?? [];
     const bags = state?.bags ?? [];
@@ -97,7 +104,7 @@ async function handlePOST(req: Request) {
   if (!event || (ev?.status ?? event.status) !== "open") {
     return NextResponse.json({ error: "EVENT_NOT_OPEN" }, { status: 403 });
   }
-  if (!bookingOpen(event)) {
+  if (!returnOnly && !bookingOpen(event)) {
     return NextResponse.json({ error: "BOOKING_CLOSED", detail: `Bookings closed on ${closesText(event)}. Message Bagdrop for any change.` }, { status: 403 });
   }
 
