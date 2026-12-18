@@ -1,8 +1,10 @@
 "use client";
 /** Standalone Y2K Wedding Return-Bag booking form (Udaipur -> Mumbai, one
  *  way). Same visual tokens as the desk/My Bags page. No sign-in, no event
- *  lookup — see src/app/api/y2k/return-bag/route.ts for why this never
- *  touches bookingOpen() or this project's own Supabase. */
+ *  lookup on this page — but the submit (src/app/api/y2k/return-bag/route.ts)
+ *  saves a real Y2K-WED booking the same way the full wedding wizard does,
+ *  just for a single return-only guest, so it shows up in Weddings & events
+ *  like any other guest's booking. */
 import { useState, type FormEvent, type ReactNode } from "react";
 import { withBase } from "@/lib/basePath";
 import { Y2K_PROHIBITED_ITEMS, ALCOHOL_LINE } from "@/lib/y2kIndemnity";
